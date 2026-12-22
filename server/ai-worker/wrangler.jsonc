@@ -1,0 +1,7 @@
+{
+  "name": "level-up-ai",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // Change this to the address of your own app, without a slash at the end.
+  "vars": { "ALLOWED_ORIGIN": "https://example.github.io" }
+}

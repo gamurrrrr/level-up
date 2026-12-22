@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+/* Fonts are bundled with the app so they work offline. Only the letters this app needs are included. */
+@font-face { font-family: "Nunito Variable"; font-weight: 200 1000; font-display: swap; src: url("../../node_modules/@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2") format("woff2"); }
+@font-face { font-family: "Nunito Variable"; font-weight: 200 1000; font-display: swap; src: url("../../node_modules/@fontsource-variable/nunito/files/nunito-latin-ext-wght-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Pixelify Sans"; font-weight: 400; font-display: swap; src: url("../../node_modules/@fontsource/pixelify-sans/files/pixelify-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Pixelify Sans"; font-weight: 600; font-display: swap; src: url("../../node_modules/@fontsource/pixelify-sans/files/pixelify-sans-latin-600-normal.woff2") format("woff2"); }
+/* In Pixelify Sans, 2 and 5 look almost the same. Numbers matter here, so digits come from Jersey 10. */
+@font-face { font-family: "Pixel Digits"; font-weight: 400 700; font-display: swap; size-adjust: 125%; src: url("../../node_modules/@fontsource/jersey-10/files/jersey-10-latin-400-normal.woff2") format("woff2"); unicode-range: U+30-39; }
+
+@theme {
+  --font-pixel: "Pixel Digits", "Pixelify Sans", ui-monospace, monospace;
+  --font-body: "Nunito Variable", system-ui, sans-serif;
+  --color-bg: #141019;
+  --color-card: #1f1829;
+  --color-raised: #2b2139;
+  --color-line: #41325a;
+  --color-ink: #f7effe;
+  --color-dim: #bdaed3;
+  --color-main: var(--main);
+  --color-pop: var(--pop);
+  --color-mint: #9fe6cf;
+  --color-peach: #ffc09a;
+  --color-sky: #a5d8ff;
+  --color-sun: #ffe08a;
+  --color-rose: #ff9aa8;
+  --color-night: #1c1128;
+}
+
+/* Colour themes you can unlock. Only the two accent colours change. */
+:root { --main: #c9adf7; --pop: #ff9ecb; color-scheme: dark; }
+:root[data-theme="berry"] { --main: #ff9ecb; --pop: #ffb59e; }
+:root[data-theme="mint"] { --main: #9fe6cf; --pop: #c9adf7; }
+:root[data-theme="sky"] { --main: #a5d8ff; --pop: #ff9ecb; }
+:root[data-theme="peach"] { --main: #ffc09a; --pop: #c9adf7; }
+
+@layer base {
+  html { background: var(--color-bg); -webkit-text-size-adjust: 100%; }
+  body { font-family: var(--font-body); color: var(--color-ink); font-size: 16px; line-height: 1.45; -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+  h1, h2, h3 { font-family: var(--font-pixel); font-weight: 600; line-height: 1.15; }
+  /* Joined letters like "fi" are hard to read in pixels. */
+  * { font-variant-ligatures: none; }
+  button, a, label, summary { touch-action: manipulation; }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; }
+  /* 16px stops iPhone from zooming in when you tap a box. */
+  input, select, textarea { font-size: 16px; font-family: var(--font-body); }
+  input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { appearance: none; }
+  :focus-visible { outline: 3px solid var(--color-sun); outline-offset: 2px; }
+}
+
+@layer components {
+  .card { background: var(--color-card); border: 2px solid var(--color-line); border-radius: 16px; box-shadow: 0 3px 0 #0c0910; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 16px; border-radius: 12px; font-weight: 800; border: 2px solid transparent; transition: transform 0.06s; user-select: none; text-align: center; }
+  .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 0 0 transparent !important; }
+  .btn:disabled { opacity: 0.45; }
+  .btn-main { background: var(--main); color: var(--color-night); box-shadow: 0 4px 0 color-mix(in srgb, var(--main) 55%, #000); }
+  .btn-soft { background: var(--color-raised); border-color: var(--color-line); color: var(--color-ink); box-shadow: 0 3px 0 #0c0910; }
+  .btn-ghost { color: var(--main); min-height: 44px; padding-inline: 10px; }
+  .btn-danger { background: #3a1f2c; border-color: #7a3d52; color: #ffb3bf; box-shadow: 0 3px 0 #0c0910; }
+  .field { width: 100%; min-height: 46px; background: #171120; border: 2px solid var(--color-line); border-radius: 12px; padding: 8px 12px; color: var(--color-ink); }
+  .field:focus { border-color: var(--main); outline: none; }
+  .field::placeholder { color: #8d7da6; opacity: 1; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 3px 10px; font-size: 13px; font-weight: 700; background: var(--color-raised); color: var(--color-dim); }
+  /* Stepped corners, like an old game text box. */
+  .pixel-box { --s: 4px; clip-path: polygon(0 calc(var(--s) * 2), var(--s) calc(var(--s) * 2), var(--s) var(--s), calc(var(--s) * 2) var(--s), calc(var(--s) * 2) 0, calc(100% - var(--s) * 2) 0, calc(100% - var(--s) * 2) var(--s), calc(100% - var(--s)) var(--s), calc(100% - var(--s)) calc(var(--s) * 2), 100% calc(var(--s) * 2), 100% calc(100% - var(--s) * 2), calc(100% - var(--s)) calc(100% - var(--s) * 2), calc(100% - var(--s)) calc(100% - var(--s)), calc(100% - var(--s) * 2) calc(100% - var(--s)), calc(100% - var(--s) * 2) 100%, calc(var(--s) * 2) 100%, calc(var(--s) * 2) calc(100% - var(--s)), var(--s) calc(100% - var(--s)), var(--s) calc(100% - var(--s) * 2), 0 calc(100% - var(--s) * 2)); }
+  .scroll-x { overflow-x: auto; scrollbar-width: none; }
+  .scroll-x::-webkit-scrollbar { display: none; }
+}
+
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes pop { 0% { transform: scale(0.7); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes rise { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes sheet { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes confetti { 0% { transform: translate(0, 0); opacity: 1; } 100% { transform: translate(var(--dx), 70vh) rotate(260deg); opacity: 0; } }
+.bob { animation: bob 1.4s steps(4) infinite; }
+.pop { animation: pop 0.28s ease-out; }
+.rise { animation: rise 0.25s ease-out; }
+.sheet { animation: sheet 0.22s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

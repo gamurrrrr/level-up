@@ -19,6 +19,7 @@ import { discardSession, editSession, editSessionExercise, finishSession } from 
 import { blankSet, defaultPlan, exerciseHistory, repRange, toSessionExercise, workSets, type HistoryPoint } from "./logic";
 import { ExercisePicker } from "./ExercisePicker";
 import { RestTimer } from "./RestTimer";
+import { VideoBox } from "@/components/VideoBox";
 import { videoFor } from "./videos";
 
 const setText = (s: SetEntry, tracking: string, unit: Unit) => (tracking === "time" ? `${s.reps}s` : tracking === "weight" && s.weight !== null ? `${fromKg(s.weight, unit)} × ${s.reps}` : `${s.reps} reps`);
@@ -207,9 +208,9 @@ export function HowTo({ ex }: { ex: Exercise }) {
   return (
     <div className="space-y-4">
       {ex.demo ? <div className="overflow-hidden rounded-2xl border-2 border-line bg-[#171120]"><DemoCanvas demo={ex.demo} name={ex.name} className="mx-auto w-full max-w-80" /></div> : <p className="rounded-2xl border-2 border-dashed border-line p-6 text-center text-dim">No animation for this one yet.</p>}
+      <WatchVideo ex={ex} mine={safeUrl(extra?.videoUrl)} />
       {ex.instructions.length > 0 && <div><h3 className="mb-2 text-lg">How to do it</h3><ol className="space-y-2">{ex.instructions.map((t, n) => <li key={n} className="flex gap-3"><span className="flex size-6 flex-none items-center justify-center rounded bg-main font-pixel text-night">{n + 1}</span><span>{t}</span></li>)}</ol></div>}
       {ex.mistakes.length > 0 && <div><h3 className="mb-2 text-lg">Watch out for</h3><ul className="list-disc space-y-1 pl-5 text-dim">{ex.mistakes.map((t) => <li key={t}>{t}</li>)}</ul></div>}
-      <WatchVideo ex={ex} mine={safeUrl(extra?.videoUrl)} />
       <p className="text-sm text-dim">The animation shows the general movement. Stop if something hurts.</p>
     </div>
   );
@@ -219,11 +220,12 @@ export function HowTo({ ex }: { ex: Exercise }) {
 function WatchVideo({ ex, mine }: { ex: Exercise; mine: string | null }) {
   const found = videoFor(ex.id);
   const search = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${ex.name} how to form`)}`;
-  const main = mine ?? found?.url ?? search;
+  const url = mine ?? found?.url;
+  if (!url) return <a className="btn btn-soft w-full" href={search} target="_blank" rel="noopener noreferrer"><Play size={18} />Search for a video on YouTube</a>;
   return (
-    <div className="space-y-2">
-      <a className="btn btn-soft w-full" href={main} target="_blank" rel="noopener noreferrer"><Play size={18} />{mine ? "Open my saved video" : found ? "Watch on YouTube" : "Search for a video on YouTube"}</a>
-      {!mine && found && <p className="text-sm text-dim">“{found.title}” by <b className="text-ink">{found.creator}</b>. Opens YouTube. <a className="underline" href={search} target="_blank" rel="noopener noreferrer">Find a different one</a></p>}
+    <div>
+      <h3 className="mb-2 text-lg">{mine ? "My saved video" : "Watch how it's done"}</h3>
+      <VideoBox key={url} url={url} credit={!mine && found && <p className="text-sm text-dim">“{found.title}” by <b className="text-ink">{found.creator}</b>. <a className="underline" href={search} target="_blank" rel="noopener noreferrer">Find a different one</a></p>} />
     </div>
   );
 }

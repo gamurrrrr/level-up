@@ -2,12 +2,13 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
-import { ClipboardPaste, Copy, Heart, Pencil, Play, Plus } from "lucide-react";
+import { ClipboardPaste, Copy, Heart, Pencil, Plus } from "lucide-react";
 import { db } from "@/database/db";
 import { MEALS, type MealName, type Recipe, type RecipeLine } from "@/types/schema";
 import { useSettings, useToday } from "@/hooks/data";
 import { useKeepAwake } from "@/hooks/device";
 import { Btn, Card, CardHead, Confirm, Empty, Field, IconBtn, LinkBtn, List, Note, NumInput, PageHead, Sheet, Stepper } from "@/components/ui";
+import { VideoBox } from "@/components/VideoBox";
 import { addDays, niceDay } from "@/utils/dates";
 import { cx, num, plural, safeUrl } from "@/utils/misc";
 import { toast } from "@/store/ui";
@@ -50,20 +51,6 @@ function RecipeCard({ r, have, all }: { r: Recipe; have: number; all: number }) 
       {all > 0 && <span className={cx("mt-0.5 block text-sm font-bold", have === all ? "text-mint" : have ? "text-peach" : "text-dim")}>{have === all ? "You have everything" : `${have} of ${all} in your pantry`}</span>}
       <span className="mt-2 flex flex-wrap gap-1.5">{r.minutes && <span className="chip">{r.minutes} min</span>}{r.servings && <span className="chip">Serves {num(r.servings, 1)}</span>}{r.nutrition.kcal !== null && <span className="chip">{num(r.nutrition.kcal)} kcal</span>}{r.nutrition.protein !== null && <span className="chip">{num(r.nutrition.protein)} g protein</span>}{video && <span className="chip">Video</span>}</span>
     </button>
-  );
-}
-
-/** The official YouTube or Instagram player. It only loads after a tap, because loading it tells that site you're here. */
-export function VideoBox({ url }: { url: string | undefined }) {
-  const [on, setOn] = useState(false);
-  const p = playerFor(url), other = safeUrl(url);
-  if (!p) return other ? <a className="btn btn-soft w-full" href={other} target="_blank" rel="noopener noreferrer"><Play size={18} /> Open the video</a> : null;
-  return (
-    <div className="space-y-2">
-      {on ? <iframe title={`${p.site} video`} src={p.src} className={cx("w-full rounded-xl border-2 border-line bg-white", p.site === "YouTube" ? "aspect-video" : "h-[640px]")} sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation" allow="encrypted-media; picture-in-picture; fullscreen; web-share" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
-        : <Btn look="soft" className="w-full" onClick={() => setOn(true)}><Play size={18} /> Play the video here</Btn>}
-      <p className="text-sm text-dim">{on ? "Not playing? " : `Loads from ${p.site}, which can see that you watched. `}<a className="underline" href={p.watch} target="_blank" rel="noopener noreferrer">Open in {p.site}</a></p>
-    </div>
   );
 }
 

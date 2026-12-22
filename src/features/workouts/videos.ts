@@ -2,7 +2,7 @@
  * Real YouTube videos for the built-in exercises.
  *
  * Every row was looked up on YouTube: the video's id, the channel that made it, and its title.
- * We only link to a video, we never copy it, and the app always shows who made it.
+ * Videos play in YouTube's own player, we never copy them, and the app always shows who made it.
  * An exercise without a row falls back to a YouTube search.
  */
 const VIDEOS: Record<string, readonly [youtubeId: string, creator: string, title: string]> = {

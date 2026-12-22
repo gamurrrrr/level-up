@@ -1,3 +1,4 @@
+import { playerFor } from "@/features/recipes/read";
 import Dexie from "dexie";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db, getSettings, LevelUpDB, saveSettings } from "@/database/db";
@@ -191,5 +192,13 @@ describe("saving", () => {
     expect(await db.shopItems.count()).toBe(1);
     const s = await getSettings();
     expect(s.goal).toBe("muscle"); expect(s.avoid).toEqual(["fish"]); expect(s.body.heightCm).toBe(165);
+  });
+});
+
+describe("exercise videos", () => {
+  it("can all open in the player inside the app", () => {
+    const linked = [...LIBRARY_BY_ID.keys()].map((id) => videoFor(id)).filter((v) => v !== null);
+    expect(linked.length).toBeGreaterThan(100);
+    expect(linked.filter((v) => playerFor(v.url)?.watch !== v.url)).toEqual([]);
   });
 });

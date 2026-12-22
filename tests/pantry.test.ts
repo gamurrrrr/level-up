@@ -6,6 +6,7 @@ import { cookScale, planPeriod, spread, swapSlot, type Pick } from "@/features/r
 import { savePeriod } from "@/features/recipes/actions";
 import { stock } from "@/features/meals/PantryCheck";
 import { shoppingPlan, shopRows } from "@/features/meals/logic";
+import { visitPhoto } from "@/features/selfcare/Looks";
 import { googleReminder } from "@/features/reset/Reminder";
 import { checkBackup, exportBackup, restoreBackup } from "@/database/backup";
 import { db } from "@/database/db";
@@ -96,6 +97,14 @@ describe("saving", () => {
   it("stocking twice doesn't double, and brings used-up food back", async () => {
     await stock("Milk"); await stock(" milk "); await db.groceries.toCollection().modify({ used: true }); await stock("Milk");
     const all = await db.groceries.toArray(); expect(all).toHaveLength(1); expect(all[0].used).toBeUndefined();
+  });
+  it("backs up appointment photos with the visit they belong to", async () => {
+    const v = { id: "v1", treatmentId: "t1", name: "Gel nails", date: "2026-12-01", notes: "Shade 42" };
+    await db.treatmentVisits.add(v); await db.photos.add(visitPhoto(v, new Blob([new Uint8Array([255, 216, 255, 1, 2])], { type: "image/jpeg" })));
+    const b = checkBackup(await exportBackup()); expect(b.bad).toBe(0);
+    await db.delete(); await db.open(); await restoreBackup(b, "replace");
+    const [p] = await db.photos.toArray();
+    expect(p).toMatchObject({ kind: "visit", visitId: "v1", date: "2026-12-01" }); expect([...new Uint8Array(await p.blob.arrayBuffer())]).toEqual([255, 216, 255, 1, 2]); expect(await db.treatmentVisits.get("v1")).toEqual(v);
   });
   it("makes a Sunday reminder link with nothing personal in it", () => { const u = new URL(googleReminder("2026-12-22")); expect(u.searchParams.get("dates")).toBe("20261227T090000/20261227T092000"); expect(u.searchParams.get("recur")).toContain("BYDAY=SU"); });
 });

@@ -85,7 +85,7 @@ npm run icons        redraw the app icons
 - Weekly reset: look back, check in, pantry, meals, workouts, mobility focus, small goals, grocery list
 - YouTube videos with the creator named
 - Mobility routines, builder, schedule, guided timer, history
-- Skincare, products, photo journal, beauty treatments, habits
+- Skincare, products, photo journal, beauty treatments with photos of past looks, habits
 - Progress charts, weekly review, body measurements, progress photos
 - XP, levels, badges, streaks, challenges, themes. All can be switched off
 - Offline use, update notice, backup and restore with checks

@@ -86,6 +86,8 @@ const VIDEOS: Record<string, readonly [youtubeId: string, creator: string, title
   "negative-push-up": ["tN7xyrlwPaY","The Cook & The Coach","Negative Push Ups - For Beginners"],
   "shoulder-tap": ["sNmFn1qmT28","Born Fitness","Plank with Shoulder Taps: How To"],
   "pike-push-up": ["XckEEwa1BPI","National Academy of Sports Medicine (NASM)","How to do a Pike Push-Up"],
+  "wall-l-hold": ["x-WICY7L5Hk","sensational muscle control","Handstand Introduction Part 1: L Shaped Handstand (Using a Wall)"],
+  "wall-walk": ["9TKfShDYax4","Andrew Alinda","Wall Walk Tutorial"],
 };
 
 /** Moves that are the same exercise done slowly, so they can share a video. */

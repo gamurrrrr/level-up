@@ -212,7 +212,7 @@ export type Slot = z.infer<typeof slot>;
 export const productUse = z.object({ id, productId: id, date: day, slot, createdAt: time });
 export type ProductUse = z.infer<typeof productUse>;
 
-export const photo = z.object({ id, date: day, kind: z.enum(["skin", "progress"]), note: text.optional(), blob: z.instanceof(Blob), createdAt: time });
+export const photo = z.object({ id, date: day, kind: z.enum(["skin", "progress", "visit"]), visitId: id.optional(), note: text.optional(), blob: z.instanceof(Blob), createdAt: time });
 export type Photo = z.infer<typeof photo>;
 
 export const treatment = z.object({

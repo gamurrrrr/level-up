@@ -14,6 +14,7 @@ import { MEAL_LABEL } from "../nutrition/actions";
 import { atePlanned, planMeals } from "./actions";
 import { IDEA_BY_ID, ideaItems, type Idea } from "./ideas";
 import { IdeaDetails, IdeaList } from "./Ideas";
+import { planRecipe } from "../recipes/actions";
 import { matchIdeas, suggestWeek, weekDays } from "./logic";
 
 type Spot = { date: string; meal: MealName };
@@ -30,14 +31,14 @@ export function MealPlan() {
   return (
     <>
       <div className="flex items-center justify-between"><IconBtn label="Week before" onClick={() => setStart(addDays(start, -7))}><ChevronLeft /></IconBtn><p className="font-pixel text-lg">{start === weekStart(today) ? "This week" : start === addDays(weekStart(today), 7) ? "Next week" : `${shortDay(days[0])} to ${shortDay(days[6])}`}</p><IconBtn label="Week after" onClick={() => setStart(addDays(start, 7))}><ChevronRight /></IconBtn></div>
-      <div className="grid grid-cols-2 gap-2"><Btn disabled={days[6] < today} onClick={() => setHelping(true)}><Sparkles size={18} /> Help me plan</Btn><LinkBtn to="/nutrition/shopping" look="soft">Shopping list</LinkBtn></div>
+      <div className="grid grid-cols-2 gap-2"><Btn disabled={days[6] < today} onClick={() => setHelping(true)}><Sparkles size={18} /> Help me plan</Btn><LinkBtn to="/nutrition/period" look="soft">Plan more days</LinkBtn></div>
       {!shown.length && <Card><p className="text-dim">Nothing was planned this week.</p></Card>}
       {shown.map((d) => {
         const mine = planned.filter((p) => p.date === d).sort((a, b) => MEALS.indexOf(a.meal) - MEALS.indexOf(b.meal) || a.createdAt - b.createdAt);
         return (
           <Card key={d} className={cx(d === today && "border-main")}>
             <CardHead title={niceDay(d, today)} right={d >= today && <Btn look="soft" className="min-h-11 px-3 text-sm" aria-label={`Add a meal, ${midDay(d, today)}`} onClick={() => setAdding({ date: d, meal: "dinner" })}><Plus size={16} /> Add</Btn>} />
-            {mine.length ? <List>{mine.map((p) => <Row key={p.id} onClick={() => setOpen(p)} title={p.name} sub={`${MEAL_LABEL[p.meal]}${p.items.length ? `, about ${num(totals(p.items).sum.kcal)} kcal` : ""}`} {...(p.eatenAt ? { right: <span className="flex items-center gap-1 text-sm font-bold text-mint"><Check size={16} /> Eaten</span> } : {})} />)}</List> : <p className="text-sm text-dim">Nothing planned.</p>}
+            {mine.length ? <List>{mine.map((p) => <Row key={p.id} onClick={() => setOpen(p)} title={p.name} sub={`${MEAL_LABEL[p.meal]}${p.scale === 0 ? ", leftovers" : ""}${p.items.length && totals(p.items).unknown.kcal === 0 ? `, about ${num(totals(p.items).sum.kcal)} kcal` : ""}`} {...(p.eatenAt ? { right: <span className="flex items-center gap-1 text-sm font-bold text-mint"><Check size={16} /> Eaten</span> } : {})} />)}</List> : <p className="text-sm text-dim">Nothing planned.</p>}
           </Card>
         );
       })}
@@ -50,18 +51,20 @@ export function MealPlan() {
 }
 function AddMeal({ spot, onClose }: { spot: Spot; onClose: () => void }) {
   const [meal, setMeal] = useState(spot.meal);
-  const [from, setFrom] = useState<"ideas" | "mine" | "type">("ideas");
+  const [from, setFrom] = useState<"recipes" | "ideas" | "mine" | "type">("ideas");
   const [name, setName] = useState("");
   const mine = useLiveQuery(async () => {
     const [foods, meals] = await Promise.all([db.foods.toArray(), db.savedMeals.toArray()]);
     return [...meals.map((m) => ({ id: m.id, name: m.name, items: m.items as DraftItem[] })), ...foods.filter((f) => f.source === "recipe").map((f) => ({ id: f.id, name: f.name, items: [foodToDraft(f)] }))];
   }, []);
+  const recipes = useLiveQuery(() => db.recipes.orderBy("name").toArray(), []);
   const add = (n: string, items: DraftItem[], ideaId?: string) => { void planMeals([{ date: spot.date, meal, name: n, items, ...(ideaId ? { ideaId } : {}) }]); onClose(); };
   return (
     <>
       <Field label="Which meal?"><select className="field" value={meal} onChange={(e) => setMeal(e.target.value as MealName)}>{MEALS.map((m) => <option key={m} value={m}>{MEAL_LABEL[m]}</option>)}</select></Field>
-      <Segments label="Where from" value={from} onChange={setFrom} options={[{ id: "ideas", name: "Ideas" }, { id: "mine", name: "My meals" }, { id: "type", name: "Type it" }]} />
-      {from === "ideas" ? <IdeaList key={meal} first={meal} onPick={(i: Idea) => add(i.name, ideaItems(i), i.id)} />
+      <Segments label="Where from" value={from} onChange={setFrom} options={[{ id: "recipes", name: "Recipes" }, { id: "ideas", name: "Ideas" }, { id: "mine", name: "My meals" }, { id: "type", name: "Type it" }]} />
+      {from === "recipes" ? recipes?.length ? <List>{recipes.map((r) => <Row key={r.id} title={r.name} sub={r.minutes ? `${r.minutes} min` : undefined} onClick={() => { void planRecipe(r, spot.date, meal); onClose(); }} right={<Plus size={20} />} />)}</List> : <p className="text-sm text-dim">No recipes yet. Add them under Nutrition, Recipes.</p>
+        : from === "ideas" ? <IdeaList key={meal} first={meal} onPick={(i: Idea) => add(i.name, ideaItems(i), i.id)} />
         : from === "mine" ? mine?.length ? <List>{mine.map((m) => <Row key={m.id} title={m.name} sub={`${num(totals(m.items).sum.kcal)} kcal`} onClick={() => add(m.name, m.items)} right={<Plus size={20} />} />)}</List> : <p className="text-sm text-dim">Your saved meals and recipes show up here. Make them under Nutrition, My foods.</p>
         : <><Field label="Meal" hint="Like Dinner at a friend's, or leftovers. It has no ingredients, so it adds nothing to the shopping list."><input className="field" value={name} maxLength={100} onChange={(e) => setName(e.target.value)} /></Field><Btn className="w-full" disabled={!name.trim()} onClick={() => add(name.trim(), [])}>Add to plan</Btn></>}
     </>
@@ -76,7 +79,8 @@ function Planned({ p, onClose }: { p: PlannedMeal; onClose: () => void }) {
     <>
       <p className="text-dim">{MEAL_LABEL[p.meal]}, {midDay(p.date, today)}</p>
       {p.eatenAt ? <p className="font-bold text-mint">Eaten{p.items.length ? " and in your diary" : ""}</p> : p.date <= today && <Btn className="w-full" onClick={() => { void atePlanned(p); onClose(); }}><Check size={18} /> I ate this</Btn>}
-      {!m && p.items.length > 0 && <List>{p.items.map((i, n) => <Row key={n} title={i.name} sub={`${num(i.qty, 2)} x ${i.servingLabel}`} />)}</List>}
+      {p.recipeId && <LinkBtn to={`/recipes/${p.recipeId}`} look="soft" className="w-full">Open the recipe</LinkBtn>}
+      {!m && !p.recipeId && p.items.length > 0 && <List>{p.items.map((i, n) => <Row key={n} title={i.name} sub={`${num(i.qty, 2)} x ${i.servingLabel}`} />)}</List>}
       {!p.eatenAt && <Field label="Move to another day"><input type="date" className="field" value={p.date} onChange={(e) => { if (e.target.value) { void db.plannedMeals.update(p.id, { date: e.target.value }); onClose(); toast("Meal moved"); } }} /></Field>}
       <Btn look="danger" className="w-full" onClick={() => { void db.plannedMeals.delete(p.id); onClose(); toast("Taken off the plan", () => void db.plannedMeals.put(p)); }}>Take off the plan</Btn>
       {m && <IdeaDetails m={m} meal={p.meal} onClose={onClose} />}

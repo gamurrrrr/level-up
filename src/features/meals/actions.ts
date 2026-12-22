@@ -9,7 +9,7 @@ import { toast } from "@/store/ui";
 import { ideaItems, type Idea } from "./ideas";
 import type { ShopRow } from "./logic";
 
-export async function planMeals(rows: { date: string; meal: MealName; name: string; ideaId?: string; items: DraftItem[] }[]): Promise<void> {
+export async function planMeals(rows: { date: string; meal: MealName; name: string; ideaId?: string; recipeId?: string; scale?: number; items: DraftItem[] }[]): Promise<void> {
   const now = Date.now();
   const made: PlannedMeal[] = rows.map((r, n) => ({ ...r, id: uid(), createdAt: now + n }));
   await db.plannedMeals.bulkAdd(made);
@@ -35,7 +35,7 @@ export async function putAway(rows: ShopRow[]): Promise<void> {
     const have = await db.groceries.toArray();
     for (const [n, r] of rows.entries()) {
       const old = have.find((g) => g.name.toLowerCase() === r.name.toLowerCase());
-      if (old) await db.groceries.put({ ...old, used: undefined, purchaseDate: today });
+      if (old) await db.groceries.put({ ...old, used: undefined, quantity: undefined, purchaseDate: today });
       else await db.groceries.add({ id: uid(), name: r.name, category: r.category, regular: false, origin: "manual", purchaseDate: today, createdAt: now + n, ...(r.foodId ? { foodId: r.foodId } : {}) });
     }
     await db.shopItems.bulkDelete(rows.map((r) => r.id));

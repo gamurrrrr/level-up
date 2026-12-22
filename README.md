@@ -31,6 +31,16 @@ All plans are in `features/quests/plans.ts`, written as plain lists. To add a qu
 - The shopping list is worked out from the meal plan each time, minus what is at home. Planned or bought food is never logged as eaten until you say you ate it.
 - `features/reset/` is the four-step weekly reset. Friday to Sunday plans the next week.
 
+### Recipes, pantry and the grocery list
+
+- `features/recipes/read.ts` sorts a recipe into ingredients and steps. Best source: the recipe data that food websites publish for Google, copied exactly. Pasted text is sorted by plain rules, and lines it can't place are shown to you. Nothing is saved until you check it, and it never fills in a missing amount.
+- `features/recipes/web.ts` opens a recipe link straight from the phone. Many food blogs use WordPress, which has an official public door for this. Sites that say no are left alone; then you paste the text or use the iPhone shortcut shown in the app.
+- Instagram: the app shows the official player and never copies the video or pulls the caption, because Meta's rules don't allow that. You paste the caption yourself.
+- `features/recipes/match.ts` decides if two names are the same food (chicken thighs are, coconut milk and milk are not) and adds amounts up. Weight and volume are never mixed.
+- `features/recipes/period.ts` fills a stretch of days. Leftovers are planned for 3 days at most.
+- The pantry is the old groceries table. An empty amount means "plenty".
+- The Sunday reminder is a calendar event (`public/sunday-reset.ics`), because an app without a server can't send alerts while it's closed.
+
 ### Putting it online
 
 `.github/workflows/pages.yml` tells GitHub to test, build and publish the app every time the `main` branch changes. Phones with the app installed get an "update ready" message.
@@ -70,7 +80,9 @@ npm run icons        redraw the app icons
 - Grocery list with CSV, text and pasted import. Never logged as eaten
 - Goals (lose, maintain, grow muscle) with workout and food tips and optional daily targets
 - Meal plan, shopping list, 30 meal ideas matched to your groceries, foods to leave out
-- Weekly reset: look back, check in, plan ahead, up to 3 small goals
+- Recipe collection from links, pasted text or captions, with servings, video player and a check screen
+- Pantry with amounts, and one grocery list for any 1 to 31 days
+- Weekly reset: look back, check in, pantry, meals, workouts, mobility focus, small goals, grocery list
 - YouTube videos with the creator named
 - Mobility routines, builder, schedule, guided timer, history
 - Skincare, products, photo journal, beauty treatments, habits
@@ -81,6 +93,7 @@ npm run icons        redraw the app icons
 
 ## Not proven yet
 
+- Recipe links were tested with sample pages, not live websites. The Instagram player, the iPhone shortcut and the calendar file were not tried on a real iPhone
 - Video titles and creators were checked, but view counts were not, and a creator can remove a video at any time
 - Goal numbers are estimates for healthy adults and were not reviewed by a dietitian
 - Side Quests follow common training advice (listed below) but were not reviewed by a coach or physio

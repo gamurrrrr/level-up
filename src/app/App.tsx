@@ -32,6 +32,8 @@ import { QuestPlayPage } from "@/features/quests/QuestPlayPage";
 import { NewQuestPage } from "@/features/quests/NewQuestPage";
 import { GoalPage } from "@/features/goals/GoalPage";
 import { IdeasPage } from "@/features/meals/Ideas";
+import { PeriodPage } from "@/features/recipes/Period";
+import { RecipeEditPage, RecipeNewPage, RecipePage } from "@/features/recipes/Recipes";
 import { ResetPage } from "@/features/reset/ResetPage";
 import { SelfCarePage } from "@/features/selfcare/SelfCarePage";
 import { UpdateBanner } from "./UpdateBanner";
@@ -74,6 +76,10 @@ function Shell() {
             <Route path="/nutrition/add" element={<AddFoodPage />} />
             <Route path="/nutrition/scan" element={<ScanPage />} />
             <Route path="/nutrition/ideas" element={<IdeasPage />} />
+            <Route path="/nutrition/period" element={<PeriodPage />} />
+            <Route path="/recipes/new" element={<RecipeNewPage />} />
+            <Route path="/recipes/:id" element={<RecipePage />} />
+            <Route path="/recipes/:id/edit" element={<RecipeEditPage />} />
             <Route path="/nutrition/:tab" element={<NutritionPage />} />
             <Route path="/mobility" element={<MobilityPage />} />
             <Route path="/mobility/routine/:id" element={<RoutinePage />} />

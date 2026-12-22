@@ -8,7 +8,7 @@ export const TABLES = {
   exercises: S.exercise, exerciseExtras: S.exerciseExtra, templates: S.template, programs: S.program, sessions: S.session, foods: S.food, diary: S.diaryEntry,
   savedMeals: S.savedMeal, groceries: S.grocery, water: S.water, metrics: S.metric, routines: S.routine, mobilitySessions: S.mobilitySession, products: S.product,
   productUses: S.productUse, photos: S.photo, treatments: S.treatment, treatmentVisits: S.treatmentVisit, habits: S.habit, habitLogs: S.habitLog,
-  insights: S.insight, achievements: S.achievement, challenges: S.challenge, questRuns: S.questRun, questChecks: S.questCheck, questPlans: S.questPlan, plannedMeals: S.plannedMeal, shopItems: S.shopItem, weekResets: S.weekReset, settings: S.settings,
+  insights: S.insight, achievements: S.achievement, challenges: S.challenge, questRuns: S.questRun, questChecks: S.questCheck, questPlans: S.questPlan, plannedMeals: S.plannedMeal, shopItems: S.shopItem, weekResets: S.weekReset, recipes: S.recipe, settings: S.settings,
 } as const;
 export type TableName = keyof typeof TABLES;
 const NAMES = Object.keys(TABLES) as TableName[];
@@ -16,7 +16,7 @@ export const FRIENDLY: Record<TableName, string> = {
   exercises: "Your own exercises", exerciseExtras: "Exercise notes and links", templates: "Workouts", programs: "Programs", sessions: "Logged workouts", foods: "Foods", diary: "Food diary entries",
   savedMeals: "Saved meals", groceries: "Groceries", water: "Water entries", metrics: "Weight, steps and measurements", routines: "Mobility routines", mobilitySessions: "Mobility sessions", products: "Skincare products",
   productUses: "Skincare check-offs", photos: "Photos", treatments: "Beauty treatments", treatmentVisits: "Past treatments", habits: "Habits", habitLogs: "Habit check-offs",
-  insights: "Coach tips", achievements: "Badges", challenges: "Challenges", questRuns: "Side Quests", questChecks: "Side Quest check-ins", questPlans: "Your own Side Quests", plannedMeals: "Planned meals", shopItems: "Shopping list items", weekResets: "Weekly resets", settings: "Settings",
+  insights: "Coach tips", achievements: "Badges", challenges: "Challenges", questRuns: "Side Quests", questChecks: "Side Quest check-ins", questPlans: "Your own Side Quests", plannedMeals: "Planned meals", shopItems: "Shopping list items", weekResets: "Weekly resets", recipes: "Recipe collection", settings: "Settings",
 };
 const envelope = z.object({ app: z.literal("level-up"), format: z.literal(1), exportedAt: z.string(), tables: z.record(z.string(), z.array(z.unknown())) });
 

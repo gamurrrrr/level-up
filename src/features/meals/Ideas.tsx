@@ -6,10 +6,11 @@ import { Check, Plus } from "lucide-react";
 import { db, saveSettings } from "@/database/db";
 import { AVOID, MEALS, type AvoidTag, type MealName } from "@/types/schema";
 import { useSettings, useToday } from "@/hooks/data";
-import { Btn, Card, Empty, Note, PageHead, Segments, Sheet } from "@/components/ui";
+import { Btn, Card, CardHead, Empty, List, Note, PageHead, Row, Segments, Sheet } from "@/components/ui";
 import { addDays, niceDay } from "@/utils/dates";
 import { cx, num } from "@/utils/misc";
 import { asMeal, logItems, MEAL_LABEL } from "../nutrition/actions";
+import { recipeFit } from "../recipes/match";
 import { planIdea } from "./actions";
 import { BUY, ideaItems, ideaTotals, type Idea } from "./ideas";
 import { matchIdeas, type Match } from "./logic";
@@ -27,13 +28,16 @@ export function IdeaList({ first, onPick }: { first: MealName; onPick?: (i: Idea
   const [meal, setMeal] = useState<MealName>(first);
   const [open, setOpen] = useState<Match | null>(null);
   const [filter, setFilter] = useState(false);
-  if (!groceries) return null;
+  const mine = useLiveQuery(() => db.recipes.toArray(), []);
+  if (!groceries || !mine) return null;
+  const own = onPick ? [] : mine.filter((r) => r.meals.includes(meal)).map((r) => ({ r, f: recipeFit(r, groceries) })).filter((x) => x.f.have.length).sort((a, b) => a.f.missing.length - b.f.missing.length).slice(0, 4);
   const list = matchIdeas(groceries, { meal, avoid, goal });
   const home = groceries.filter((g) => !g.used).length;
   return (
     <>
       <Segments label="Meal" value={meal} onChange={setMeal} options={MEALS.map((m) => ({ id: m, name: MEAL_LABEL[m] }))} />
       <div className="flex items-center justify-between gap-2"><p className="text-sm text-dim">{home ? `Sorted by what you have at home${goal ? " and your goal" : ""}.` : "Add groceries to sort these by what you have."}</p><Btn look="soft" className="min-h-11 flex-none px-3 text-sm" onClick={() => setFilter(true)}>{avoid.length ? `Leaving out ${avoid.length}` : "Leave out"}</Btn></div>
+      {own.length > 0 && <Card><CardHead icon="book" title="From your recipes" /><List>{own.map(({ r, f }) => <Row key={r.id} to={`/recipes/${r.id}`} title={r.name} sub={f.missing.length ? `Need ${f.missing.slice(0, 4).join(", ")}${f.missing.length > 4 ? ` and ${f.missing.length - 4} more` : ""}` : "You have everything"} />)}</List></Card>}
       {list.map((m) => <IdeaCard key={m.idea.id} m={m} onOpen={() => setOpen(m)} />)}
       {!list.length && <Card><Empty icon="apple" title="Nothing fits">Try leaving out fewer foods.</Empty></Card>}
       <Sheet open={!!open} onClose={() => setOpen(null)} title={open?.idea.name ?? ""}>{open && <IdeaDetails m={open} meal={meal} {...(onPick ? { onPick } : {})} onClose={() => setOpen(null)} />}</Sheet>

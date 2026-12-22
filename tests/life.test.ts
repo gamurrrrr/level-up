@@ -127,7 +127,7 @@ describe("plan and shopping", () => {
   it("lists only what is missing, added together", () => {
     const needs = shoppingNeeds([plan("2026-12-21"), plan("2026-12-22")], [g("Rice")]);
     expect(needs.map((n) => n.key).sort()).toEqual(["mixed-vegetables-cooked", "olive-oil", "tofu-firm"]);
-    expect(Math.round(needs.find((n) => n.key === "tofu-firm")!.grams / 10)).toBe(40);
+    expect(needs.find((n) => n.key === "tofu-firm")!.sum.text()).toBe("400 g");
     expect(shoppingNeeds([plan("2026-12-21", { eatenAt: 1 })], [])).toEqual([]);
   });
   it("keeps ticks, hides skipped items and shows your own", () => {

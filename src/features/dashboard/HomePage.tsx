@@ -49,6 +49,7 @@ export function HomePage() {
       {!settings.welcomed && needsInstall() && <Note tone="warn">Put Level Up on your Home Screen before you start: open it in Safari, tap Share, then "Add to Home Screen". The Home Screen app keeps its own data, separate from this Safari page.</Note>}
       <QuickActions onWater={() => setQuick("water")} onWeight={() => setMetric("weight")} onHabit={() => setQuick("habit")} />
       {settings.welcomed && <CoachSpot />}
+      {settings.cards.some((c) => c.id === "reset" && c.on) && <ResetInvite />}
       <BackupNudge />
       {settings.cards.filter((c) => c.on).map((c) => <div key={c.id} className="empty:hidden">{cards[c.id]}</div>)}
       <Sheet open={editing} onClose={() => setEditing(false)} title="Home cards">
@@ -111,13 +112,19 @@ function ResetCard() {
   const today = useToday();
   const data = useLiveQuery(async () => ({ now: (await db.weekResets.get(weekStart(today))) ?? null, planned: !!(await db.weekResets.get(resetWeek(today))) }), [today]);
   if (!data) return null;
-  const invite = resetDue(today) && !data.planned, goals = data.now?.goals.length ? data.now : null;
-  if (!invite && !goals) return null;
+  const goals = data.now?.goals.length ? data.now : null;
+  if (!goals) return null;
   return (
-    <Card><CardHead icon="star" title={goals ? "This week's goals" : "Weekly reset"} right={goals && <span className="chip">{goals.goals.filter((g) => g.done).length}/{goals.goals.length}</span>} />
-      {goals && <GoalList reset={goals} />}
-      {invite && <Row className="py-0" to="/reset" title={goals ? "Plan next week with Pip" : "Look back and plan the week"} sub="Takes about 3 minutes" />}</Card>
+    <Card><CardHead icon="star" title="This week's goals" right={<span className="chip">{goals.goals.filter((g) => g.done).length}/{goals.goals.length}</span>} />
+      <GoalList reset={goals} /></Card>
   );
+}
+/** On Sunday and Monday, until it's done, this sits at the top of Home. */
+function ResetInvite() {
+  const today = useToday();
+  const done = useLiveQuery(async () => !!(await db.weekResets.get(resetWeek(today))), [today]);
+  if (done !== false || !resetDue(today)) return null;
+  return <Card className="border-main"><CardHead icon="star" title={weekday(today) === 6 ? "It's reset Sunday!" : "Weekly reset"} /><p className="mb-3 text-dim">Check your pantry, plan meals and movement, and get one grocery list.</p><LinkBtn to="/reset" className="w-full">Plan my week</LinkBtn></Card>;
 }
 function MealsCard() {
   const today = useToday();

@@ -56,6 +56,7 @@ export default defineConfig(({ mode }) => ({
         globPatterns: ["**/*.{js,css,html,png,woff2,svg}"],
         maximumFileSizeToCacheInBytes: 4_000_000,
         navigateFallback: "index.html",
+        navigateFallbackDenylist: [/\.ics$/], // the calendar file must open as itself
       },
     }),
   ],

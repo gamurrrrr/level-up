@@ -17,17 +17,18 @@ import { FoodRow } from "./FoodSearch";
 import { Groceries } from "./Groceries";
 import { GoalRow } from "../goals/GoalRow";
 import { MealPlan } from "../meals/MealPlan";
+import { RecipeList } from "../recipes/Recipes";
 import { Shopping } from "../meals/Shopping";
 
-type Tab = "diary" | "plan" | "shopping" | "groceries" | "foods";
+type Tab = "diary" | "plan" | "recipes" | "shopping" | "groceries" | "foods";
 export function NutritionPage() {
   const tab = (useParams().tab ?? "diary") as Tab;
   const nav = useNavigate();
   return (
     <div className="space-y-4">
       <PageHead title="Nutrition" />
-      <Segments label="Nutrition sections" value={tab} onChange={(t) => nav(t === "diary" ? "/nutrition" : `/nutrition/${t}`, { replace: true })} options={[{ id: "diary", name: "Diary" }, { id: "plan", name: "Meal plan" }, { id: "shopping", name: "Shopping" }, { id: "groceries", name: "Groceries" }, { id: "foods", name: "My foods" }]} />
-      {tab === "plan" ? <MealPlan /> : tab === "shopping" ? <Shopping /> : tab === "foods" ? <MyFoods /> : tab === "groceries" ? <Groceries /> : <Diary />}
+      <Segments label="Nutrition sections" value={tab} onChange={(t) => nav(t === "diary" ? "/nutrition" : `/nutrition/${t}`, { replace: true })} options={[{ id: "diary", name: "Diary" }, { id: "plan", name: "Meal plan" }, { id: "recipes", name: "Recipes" }, { id: "shopping", name: "Shopping" }, { id: "groceries", name: "Pantry" }, { id: "foods", name: "My foods" }]} />
+      {tab === "plan" ? <MealPlan /> : tab === "recipes" ? <RecipeList /> : tab === "shopping" ? <Shopping /> : tab === "foods" ? <MyFoods /> : tab === "groceries" ? <Groceries /> : <Diary />}
     </div>
   );
 }
@@ -98,13 +99,13 @@ function MyFoods() {
   const cur = form?.food;
   return (
     <>
-      <div className="grid grid-cols-2 gap-2"><Btn look="soft" onClick={() => setForm({ kind: "food" })}><Plus size={18} /> New food</Btn><Btn look="soft" onClick={() => setForm({ kind: "recipe" })}><Plus size={18} /> New recipe</Btn></div>
-      {!foods.length && !meals.length && <Card><Empty icon="apple" title="Nothing saved yet">Make foods from a label, or build a recipe from ingredients.</Empty></Card>}
-      {recipes.length > 0 && <Card><CardHead icon="book" title="Recipes" /><List>{recipes.map((f) => <FoodRow key={f.id} f={f} onPick={open} />)}</List></Card>}
+      <div className="grid grid-cols-2 gap-2"><Btn look="soft" onClick={() => setForm({ kind: "food" })}><Plus size={18} /> New food</Btn><Btn look="soft" onClick={() => setForm({ kind: "recipe" })}><Plus size={18} /> New mix</Btn></div>
+      {!foods.length && !meals.length && <Card><Empty icon="apple" title="Nothing saved yet">Make a food from a label, or mix foods together to get the numbers for one serving. Recipes with steps live in the Recipes tab.</Empty></Card>}
+      {recipes.length > 0 && <Card><CardHead icon="book" title="My food mixes" /><List>{recipes.map((f) => <FoodRow key={f.id} f={f} onPick={open} />)}</List></Card>}
       {mine.length > 0 && <Card><CardHead icon="apple" title="My foods" /><List>{mine.map((f) => <FoodRow key={f.id} f={f} onPick={open} />)}</List></Card>}
       {meals.length > 0 && <Card><CardHead icon="heart" title="Saved meals" /><List>{meals.map((m) => <Row key={m.id} title={m.name} sub={`${plural(m.items.length, "food")}, ${kcalText(totals(m.items).sum.kcal)}`} right={<Btn look="ghost" className="text-sm" onClick={() => { void db.savedMeals.delete(m.id); toast("Meal deleted", () => void db.savedMeals.put(m)); }}>Delete</Btn>} />)}</List></Card>}
       {web.length > 0 && <Card><CardHead icon="barcode" title="Saved from online" /><List>{web.map((f) => <FoodRow key={f.id} f={f} onPick={open} />)}</List></Card>}
-      <Sheet open={!!form} onClose={() => setForm(null)} title={form?.kind === "recipe" ? "Recipe" : "Food"}>{form && <>
+      <Sheet open={!!form} onClose={() => setForm(null)} title={form?.kind === "recipe" ? "Food mix" : "Food"}>{form && <>
         {form.kind === "recipe" ? <RecipeForm {...(cur ? { food: cur } : {})} onSaved={() => setForm(null)} /> : <FoodForm food={cur ?? newFood()} onSaved={() => setForm(null)} />}
         {cur && <Btn look="danger" className="w-full" onClick={() => { void db.foods.delete(cur.id); setForm(null); toast("Deleted. Your diary keeps what you logged.", () => void db.foods.put(cur)); }}>Delete</Btn>}
       </>}</Sheet>

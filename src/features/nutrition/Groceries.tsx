@@ -1,4 +1,4 @@
-/** Groceries you buy. This list never adds anything to your food diary by itself. */
+/** Your pantry: what you have at home. This list never adds anything to your food diary by itself. */
 import { useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Camera, FileUp, Plus, Star } from "lucide-react";
@@ -14,6 +14,7 @@ import { cx, plural, uid } from "@/utils/misc";
 import { toast } from "@/store/ui";
 import { rememberFood } from "./actions";
 import { Facts, FoodForm, newFood } from "./FoodForms";
+import { PantryCheck } from "../meals/PantryCheck";
 import { FoodSearch } from "./FoodSearch";
 
 export function Groceries() {
@@ -21,17 +22,19 @@ export function Groceries() {
   const today = useToday();
   const [form, setForm] = useState<{ g: Grocery; isNew: boolean } | null>(null);
   const [importing, setImporting] = useState(false);
+  const [checking, setChecking] = useState(false);
   if (!list) return null;
   const add = () => setForm({ isNew: true, g: { id: uid(), name: "", category: "Other", regular: false, origin: "manual", purchaseDate: today, createdAt: Date.now() } });
   const cats = [...new Set(list.map((g) => g.category))].sort();
   return (
     <>
       <div className="grid grid-cols-2 gap-2"><Btn onClick={add}><Plus size={18} /> Add item</Btn><Btn look="soft" onClick={() => setImporting(true)}><FileUp size={18} /> Import a list</Btn></div>
-      {list.length > 0 && <LinkBtn to="/nutrition/ideas" look="soft" className="w-full">What can I make with these?</LinkBtn>}
-      <Note>Buying something does not count as eating it. Groceries help with meal ideas and your shopping list, and make your own products quicker to log. When something runs out, open it and switch off "I have this at home".</Note>
-      {!list.length && <Card><Empty icon="bag" title="No groceries yet">Add things you buy often, or import a shopping list or receipt.</Empty></Card>}
-      {cats.map((c) => <Card key={c}><CardHead title={c} /><List>{list.filter((g) => g.category === c).map((g) => <div key={g.id} className="flex items-center"><Row className="flex-1" title={g.name} right={<span />} onClick={() => setForm({ g, isNew: false })} sub={[g.brand, g.quantity && `Qty ${g.quantity}`, g.purchaseDate && `Bought ${midDay(g.purchaseDate)}`, g.used && "Used up", g.nutrition ? "Nutrition saved" : "No nutrition yet"].filter(Boolean).join(", ")} /><IconBtn label={g.regular ? `${g.name}: bought often` : `Mark ${g.name} as bought often`} aria-pressed={g.regular} onClick={() => void db.groceries.update(g.id, { regular: !g.regular })}><Star size={20} className={cx(g.regular && "fill-sun text-sun")} /></IconBtn></div>)}</List></Card>)}
-      <Sheet open={!!form} onClose={() => setForm(null)} title={form?.isNew ? "Add grocery" : "Edit grocery"}>{form && <GroceryForm key={form.g.id} {...form} onClose={() => setForm(null)} />}</Sheet>
+      <div className="grid grid-cols-2 gap-2"><Btn look="soft" onClick={() => setChecking(true)}>Quick check</Btn><LinkBtn to="/nutrition/ideas" look="soft">What can I make?</LinkBtn></div>
+      <Note>This is what you have at home. Your grocery list leaves these out, and nothing here counts as eaten. "Quick check" lets you untick what ran out and write how much is left.</Note>
+      {!list.length && <Card><Empty icon="bag" title="Your pantry is empty">Tap "Quick check" to add common things fast, or import a shopping list or receipt.</Empty></Card>}
+      {cats.map((c) => <Card key={c}><CardHead title={c} /><List>{list.filter((g) => g.category === c).map((g) => <div key={g.id} className="flex items-center"><Row className="flex-1" title={g.name} right={<span />} onClick={() => setForm({ g, isNew: false })} sub={[g.brand, g.quantity && !g.used && `${g.quantity} left`, g.purchaseDate && `Bought ${midDay(g.purchaseDate)}`, g.used && "Used up", g.nutrition ? "Nutrition saved" : "No nutrition yet"].filter(Boolean).join(", ")} /><IconBtn label={g.regular ? `${g.name}: bought often` : `Mark ${g.name} as bought often`} aria-pressed={g.regular} onClick={() => void db.groceries.update(g.id, { regular: !g.regular })}><Star size={20} className={cx(g.regular && "fill-sun text-sun")} /></IconBtn></div>)}</List></Card>)}
+      <Sheet open={!!form} onClose={() => setForm(null)} title={form?.isNew ? "Add to pantry" : "Edit item"}>{form && <GroceryForm key={form.g.id} {...form} onClose={() => setForm(null)} />}</Sheet>
+      <Sheet open={checking} onClose={() => setChecking(false)} title="Pantry check">{checking && <><PantryCheck /><Btn className="w-full" onClick={() => setChecking(false)}>Done</Btn></>}</Sheet>
       <Sheet open={importing} onClose={() => setImporting(false)} title="Import groceries">{importing && <Import onClose={() => setImporting(false)} />}</Sheet>
     </>
   );
@@ -43,7 +46,7 @@ function GroceryForm({ g: first, isNew, onClose }: { g: Grocery; isNew: boolean;
   return (
     <>
       <Field label="Product"><input className="field" value={g.name} onChange={(e) => set({ ...g, name: e.target.value, ...(isNew && g.category === guessCategory(g.name) ? { category: guessCategory(e.target.value) } : {}) })} /></Field>
-      <div className="grid grid-cols-2 gap-3"><Field label="Brand (optional)"><input className="field" value={g.brand ?? ""} onChange={(e) => set({ ...g, brand: e.target.value || undefined })} /></Field><Field label="Quantity"><input className="field" value={g.quantity ?? ""} placeholder="2 or 500 g" onChange={(e) => set({ ...g, quantity: e.target.value || undefined })} /></Field>
+      <div className="grid grid-cols-2 gap-3"><Field label="Brand (optional)"><input className="field" value={g.brand ?? ""} onChange={(e) => set({ ...g, brand: e.target.value || undefined })} /></Field><Field label="How much is left"><input className="field" value={g.quantity ?? ""} placeholder="2 or 500 g" onChange={(e) => set({ ...g, quantity: e.target.value || undefined })} /></Field>
         <Field label="Category"><select className="field" value={g.category} onChange={(e) => set({ ...g, category: e.target.value })}>{[...new Set([...GROCERY_CATEGORIES, g.category])].map((c) => <option key={c}>{c}</option>)}</select></Field><Field label="Bought on"><input type="date" className="field" value={g.purchaseDate ?? ""} onChange={(e) => set({ ...g, purchaseDate: e.target.value || undefined })} /></Field></div>
       <Toggle label="I have this at home" hint="Meal ideas and the shopping list use this" on={!g.used} onChange={(home) => set({ ...g, used: home ? undefined : true })} />
       <Toggle label="I buy this often" on={g.regular} onChange={(regular) => set({ ...g, regular })} />

@@ -133,8 +133,22 @@ export const grocery = z.object({
 export type Grocery = z.infer<typeof grocery>;
 
 /** One meal you mean to eat on a day. It is only a plan: nothing reaches the food diary until you tap "I ate this". */
+/** A recipe you collected. Lines are kept exactly as written, so nothing gets lost; amounts are read from them when needed. */
+export const recipeLine = z.object({ text: z.string().min(1).max(2000), section: z.string().max(200).optional() });
+export type RecipeLine = z.infer<typeof recipeLine>;
+export const recipe = z.object({
+  id, name: z.string().min(1).max(200), by: z.string().max(200).optional(), url: z.string().max(2000).optional(), video: z.string().max(2000).optional(),
+  servings: z.number().positive().max(100).nullable(), minutes: z.number().positive().max(10000).nullable(),
+  ingredients: z.array(recipeLine).max(200), steps: z.array(recipeLine).max(200),
+  nutrition: nutrients, // for one serving, only when the source says so or you typed it
+  notes: z.string().max(10000).optional(), original: z.string().max(40000).optional(), // the text it was read from
+  meals: z.array(mealName), favourite: z.boolean(), createdAt: time, updatedAt: time,
+});
+export type Recipe = z.infer<typeof recipe>;
+
 export const plannedMeal = z.object({
-  id, date: day, meal: mealName, name: z.string().min(1).max(200), ideaId: id.optional(),
+  id, date: day, meal: mealName, name: z.string().min(1).max(200), ideaId: id.optional(), recipeId: id.optional(),
+  scale: z.number().min(0).max(50).optional(), // how many times the ingredients are needed; 0 means leftovers from an earlier day
   items: z.array(diaryEntry.omit({ id: true, date: true, meal: true, createdAt: true })), eatenAt: time.optional(), createdAt: time,
 });
 export type PlannedMeal = z.infer<typeof plannedMeal>;
@@ -144,7 +158,8 @@ export type ShopItem = z.infer<typeof shopItem>;
 /** A weekly reset. The id is the Monday of the week it plans. */
 export const weekReset = z.object({
   id: day, date: day, good: text.optional(), hard: text.optional(), energy: z.number().int().min(1).max(5).optional(),
-  goals: z.array(z.object({ id, text: z.string().min(1).max(200), done: z.boolean() })).max(5), createdAt: time,
+  goals: z.array(z.object({ id, text: z.string().min(1).max(200), done: z.boolean() })).max(5),
+  pantryChecked: z.boolean().optional(), focus: z.string().max(100).optional(), createdAt: time,
 });
 export type WeekReset = z.infer<typeof weekReset>;
 
@@ -251,6 +266,7 @@ export const settings = z.object({
   goal: goalKind.nullable().default(null),
   body: body.default({ heightCm: null, age: null, formula: "female", activity: "light", skipNumbers: false }),
   avoid: z.array(avoidTag).default([]),
+  trip: z.object({ start: day, days: z.number().int().min(1).max(31) }).nullable().default(null), // the last period you planned, for one big shopping list
   cards: z.array(z.object({ id: z.enum(DASH_CARDS), on: z.boolean() })).default(DASH_CARDS.map((c) => ({ id: c, on: true }))),
   gamification: z.boolean().default(true),
   theme: z.string().default("lilac"),

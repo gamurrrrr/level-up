@@ -78,8 +78,8 @@ function Review({ d }: { d: GameData }) {
   if (!r) return null;
   const change = r.volumeBefore > 0 && r.volume > 0 ? Math.round((r.volume / r.volumeBefore - 1) * 100) : null;
   const lines = [
-    r.workouts ? `You did ${plural(r.workouts, "workout")} and ${plural(r.sets, "set")}${r.before ? ` (${plural(r.before, "workout")} the week before)` : ""}.` : r.mobility ? "No lifting this week, and that's fine." : back ? "A quiet week. Every week is a fresh start." : "Nothing logged yet this week.",
-    r.records ? `${plural(r.records, "new record")}!` : "", r.mobility ? `${plural(r.mobility, "mobility session")}.` : "",
+    r.workouts ? `You did ${plural(r.workouts, "workout")} and ${plural(r.sets, "set")}${r.before ? ` (${plural(r.before, "workout")} the week before)` : ""}.` : r.mobility || r.runs ? "No lifting this week, and that's fine." : back ? "A quiet week. Every week is a fresh start." : "Nothing logged yet this week.",
+    r.records ? `${plural(r.records, "new record")}!` : "", r.runs ? `${plural(r.runs, "run")}.` : "", r.mobility ? `${plural(r.mobility, "mobility session")}.` : "",
     r.food.protein !== null ? `On ${plural(r.foodDays, "day")} with food logged, you averaged ${num(r.food.protein)} g of protein.` : "",
   ].filter(Boolean);
   return <CoachBox mood={r.records ? "cheer" : r.workouts ? "happy" : "rest"} title={back ? (back === 1 ? "Last week" : `Week of ${shortDay(start)}`) : "This week so far"} message={lines.join(" ")} details={r.volume > 0 ? <p className="mt-1 text-sm text-dim">Volume {showVolume(r.volume, unit)}{change !== null ? `, ${change === 0 ? "same as" : `${Math.abs(change)}% ${change > 0 ? "more" : "less"} than`} the week before` : ""}</p> : undefined} actions={<><Btn look="soft" className="min-h-11 text-sm" onClick={() => setBack(back + 1)}>Week before</Btn>{back > 0 && <Btn look="soft" className="min-h-11 text-sm" onClick={() => setBack(back - 1)}>{back === 1 ? "This week" : "Next week"}</Btn>}</>} />;

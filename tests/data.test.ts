@@ -65,7 +65,7 @@ describe("backup", () => {
   });
 });
 
-const empty: GameData = { sessions: [], mobility: [], products: [], uses: [], habits: [], habitLogs: [], diary: [], metrics: [], water: [], programs: [], today: "2026-12-20" };
+const empty: GameData = { sessions: [], mobility: [], products: [], uses: [], habits: [], habitLogs: [], diary: [], metrics: [], water: [], programs: [], quests: [], today: "2026-12-20" };
 describe("xp and streaks", () => {
   it("starts at nothing and gives nothing for eating less", () => {
     expect(totalXp(empty)).toBe(0);

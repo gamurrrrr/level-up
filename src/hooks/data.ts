@@ -40,11 +40,11 @@ export const useDoneSessions = () => useLiveQuery(() => db.sessions.where("statu
 export const useActiveProgram = () => useLiveQuery(async () => (await db.programs.where("status").equals("active").first()) ?? null, []);
 
 export async function loadGameData(today: string): Promise<GameData> {
-  const [sessions, mobility, products, uses, habits, habitLogs, diary, metrics, water, programs] = await Promise.all([
+  const [sessions, mobility, products, uses, habits, habitLogs, diary, metrics, water, programs, quests] = await Promise.all([
     db.sessions.where("status").equals("done").toArray(), db.mobilitySessions.toArray(), db.products.toArray(), db.productUses.toArray(), db.habits.toArray(), db.habitLogs.toArray(),
-    db.diary.toArray(), db.metrics.toArray(), db.water.toArray(), db.programs.toArray(),
+    db.diary.toArray(), db.metrics.toArray(), db.water.toArray(), db.programs.toArray(), db.questRuns.toArray(),
   ]);
-  return { sessions, mobility, products, uses, habits, habitLogs, diary, metrics, water, programs, today };
+  return { sessions, mobility, products, uses, habits, habitLogs, diary, metrics, water, programs, quests, today };
 }
 export const useGameData = (): GameData | undefined => { const today = useToday(); return useLiveQuery(() => loadGameData(today), [today]); };
 export function useOnline(): boolean {

@@ -16,10 +16,18 @@ A personal fitness, food and self-care tracker for iPhone, with a cute 8-bit loo
 | ZXing | Reads barcodes from the camera | iPhone Safari has no built-in barcode reader for websites |
 | vite-plugin-pwa | Makes the app installable and usable offline | Handles updates safely |
 
+### Side Quests
+
+All plans are in `features/quests/plans.ts`, written as plain lists. To add a quest, copy one, change it and add it to `QUESTS` at the bottom. The screens build themselves from that list, and `npm test` checks that every exercise and animation exists. Finished sessions are read from your real workout history, so nothing is counted twice. Moving to another week is always your tap.
+
+### Putting it online
+
+`.github/workflows/pages.yml` tells GitHub to test, build and publish the app every time the `main` branch changes. Phones with the app installed get an "update ready" message.
+
 Folders in `src/`:
 
 - `app/` the frame: tabs, top bar, addresses
-- `features/` one folder per part: workouts, coach, nutrition, mobility, selfcare, progress, dashboard, gamification, settings
+- `features/` one folder per part: workouts, quests, coach, nutrition, mobility, selfcare, progress, dashboard, gamification, settings
 - `services/` things that could be swapped: food lookups, barcode numbers, grocery import, AI
 - `database/` what is saved, and backups
 - `types/schema.ts` the exact shape of every saved record
@@ -44,7 +52,8 @@ npm run icons        redraw the app icons
 ## Done
 
 - Programs, weekly schedule, workout builder, live workout with autosave, rest timer, swap, finish early, summary, records, history
-- 66 strength exercises and 25 stretches with original pixel animations, plus your own
+- 84 strength exercises and 51 stretches and pilates moves with original pixel animations, plus your own
+- Side Quests: 8 follow-along plans of 6 to 12 weeks, plus quests you make yourself. Weeks wait for you, you decide when to move on, and check-ins show your progress
 - Coach with explainable rules: accept, later, dismiss, bring back
 - Food diary, 147 built-in foods, custom foods, recipes, saved meals, favourites, offline "describe your meal", barcode scan with typed and photo fallback
 - Grocery list with CSV, text and pasted import. Never logged as eaten
@@ -57,6 +66,8 @@ npm run icons        redraw the app icons
 
 ## Not proven yet
 
+- Side Quests follow common training advice (listed below) but were not reviewed by a coach or physio
+- Run intervals: the beep only works while the screen is on. Not tried with music playing on an iPhone
 - Tested in Chrome at iPhone size, **not on a real iPhone yet**
 - Open Food Facts and USDA lookups were only tested with sample answers. The live services could not be reached from the build computer
 - The AI helper server was tested with a stand-in, not with the real Claude service or on Cloudflare
@@ -79,3 +90,7 @@ Superset support, plate calculator, reordering for habits, sync between devices,
 - Packaged food data: Open Food Facts, Open Database License
 - Fonts: Pixelify Sans, Jersey 10, Nunito (SIL Open Font License)
 - Pixel art and animations: made for this app
+
+### Where the Side Quests come from
+
+General guidance, rewritten in our own words: [NHS Couch to 5K](https://www.nhs.uk/better-health/get-active/get-running-with-couch-to-5k/couch-to-5k-running-plan) (run and walk times), [Breaking Muscle](https://breakingmuscle.com/fitness/how-to-nail-your-first-pull-up) and [Garage Gym Reviews](https://www.garagegymreviews.com/pull-up-progression) (pull-ups), [Harvard Health](https://www.health.harvard.edu/staying-healthy/the-ideal-stretching-routine), [ACSM](https://www.acsm.org/blog-detail/acsm-certified-blog/2021/03/18/stretching-and-flexibility-guidelines-update) and [Antranik](https://antranik.org/splits/) (stretching), [Pilates Anytime](https://www.pilatesanytime.com/blog/mat/mat-sequences-for-every-level) (class order), [Nourish Move Love](https://www.nourishmovelove.com/push-up-progression) (push-ups), [GMB](https://gmb.io/handstand/) (handstands). None of them are connected to this app.

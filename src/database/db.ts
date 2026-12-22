@@ -1,7 +1,7 @@
 /**
  * The database. Dexie is a friendly wrapper around IndexedDB, the storage built into Safari.
  * Everything stays on this device.
- * To change the shape later: add `this.version(2).stores({...}).upgrade(...)`. Never edit version 1.
+ * To change the shape later: add `this.version(3).stores({...}).upgrade(...)`. Never edit an older version.
  */
 import Dexie, { type Table } from "dexie";
 import type * as S from "@/types/schema";
@@ -31,6 +31,9 @@ export class LevelUpDB extends Dexie {
   insights!: Table<S.Insight, string>;
   achievements!: Table<S.AchievementRow, string>;
   challenges!: Table<S.Challenge, string>;
+  questRuns!: Table<S.QuestRun, string>;
+  questChecks!: Table<S.QuestCheck, string>;
+  questPlans!: Table<S.QuestPlan, string>;
   settings!: Table<S.Settings, string>;
 
   constructor(name = "level-up", options?: ConstructorParameters<typeof Dexie>[1]) {
@@ -61,6 +64,8 @@ export class LevelUpDB extends Dexie {
       challenges: "id, status",
       settings: "id",
     });
+    // Version 2 adds Side Quests. Everything from version 1 stays exactly as it was.
+    this.version(2).stores({ questRuns: "id, status, questId", questChecks: "id, runId", questPlans: "id" });
   }
 }
 
@@ -84,7 +89,10 @@ export async function openDatabase(): Promise<void> {
 }
 
 export async function getSettings(): Promise<S.Settings> {
-  return { ...DEFAULT_SETTINGS, ...(await db.settings.get("app")) };
+  const s = { ...DEFAULT_SETTINGS, ...(await db.settings.get("app")) };
+  // Home cards added in a newer version of the app show up for people who already had settings.
+  const missing = DEFAULT_SETTINGS.cards.filter((c) => !s.cards.some((x) => x.id === c.id));
+  return missing.length ? { ...s, cards: [...s.cards.slice(0, 1), ...missing, ...s.cards.slice(1)] } : s;
 }
 export async function saveSettings(patch: Partial<S.Settings>): Promise<void> {
   await db.transaction("rw", db.settings, async () => {

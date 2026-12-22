@@ -18,7 +18,7 @@ export type Muscle = z.infer<typeof muscle>;
 export const EQUIPMENT = ["barbell", "dumbbell", "cable", "machine", "bodyweight", "band", "kettlebell", "smith machine", "other"] as const;
 export const equipment = z.enum(EQUIPMENT);
 
-export const MOBILITY_AREAS = ["hips", "ankles", "shoulders", "back", "hamstrings", "glutes", "full body"] as const;
+export const MOBILITY_AREAS = ["hips", "ankles", "shoulders", "back", "hamstrings", "glutes", "core", "wrists", "full body"] as const;
 export const mobilityArea = z.enum(MOBILITY_AREAS);
 export type MobilityArea = z.infer<typeof mobilityArea>;
 
@@ -81,11 +81,15 @@ export const sessionExercise = z.object({
 });
 export type SessionExercise = z.infer<typeof sessionExercise>;
 
+/** Says which Side Quest session a workout or routine was for. "rep" goes up when a week is repeated. */
+export const questRef = z.object({ run: id, week: z.number().int().nonnegative(), rep: z.number().int().nonnegative(), step: z.number().int().nonnegative() });
+export type QuestRef = z.infer<typeof questRef>;
+
 export const session = z.object({
   id, name: z.string(), status: z.enum(["active", "done"]), date: day,
   templateId: id.optional(), programId: id.optional(), programWeek: z.number().int().optional(),
   startedAt: time, finishedAt: time.optional(), exercises: z.array(sessionExercise),
-  note: text.optional(), endedEarly: z.boolean().optional(), plannedSets: z.number().int().nonnegative().optional(),
+  note: text.optional(), endedEarly: z.boolean().optional(), plannedSets: z.number().int().nonnegative().optional(), quest: questRef.optional(),
 });
 export type Session = z.infer<typeof session>;
 
@@ -143,8 +147,25 @@ export const routine = z.object({
 });
 export type Routine = z.infer<typeof routine>;
 
-export const mobilitySession = z.object({ id, routineId: id.optional(), name: z.string(), date: day, startedAt: time, seconds: amount, done: amount, total: amount });
+export const mobilitySession = z.object({ id, routineId: id.optional(), name: z.string(), date: day, startedAt: time, seconds: amount, done: amount, total: amount, kind: z.enum(["run"]).optional(), quest: questRef.optional() });
 export type MobilitySession = z.infer<typeof mobilitySession>;
+
+/** One go at a Side Quest. The week only moves when you say so, never because of the calendar. */
+export const questRun = z.object({
+  id, questId: id, status: z.enum(["active", "paused", "finished"]), days: z.array(z.number().int().min(0).max(6)),
+  startedOn: day, week: z.number().int().nonnegative(), rep: z.number().int().nonnegative(),
+  finishedOn: day.optional(), reached: z.boolean().optional(), createdAt: time,
+});
+export type QuestRun = z.infer<typeof questRun>;
+export const questCheck = z.object({ id, runId: id, date: day, value: amount, note: text.optional(), createdAt: time });
+export type QuestCheck = z.infer<typeof questCheck>;
+/** A Side Quest you made yourself, out of your own workouts and routines. */
+export const questPlan = z.object({
+  id, name: z.string().min(1).max(80), goal: text, weeks: z.number().int().min(1).max(52),
+  parts: z.array(z.object({ id, type: z.enum(["workout", "routine"]), refId: id, name: z.string() })).max(7),
+  checkLabel: z.string().max(80).optional(), createdAt: time,
+});
+export type QuestPlan = z.infer<typeof questPlan>;
 
 export const PRODUCT_CATEGORIES = ["Cleanser", "Toner", "Serum", "Moisturiser", "Sunscreen", "Exfoliant", "Treatment", "Eye cream", "Other"] as const;
 export const product = z.object({
@@ -192,7 +213,7 @@ export type AchievementRow = z.infer<typeof achievement>;
 export const challenge = z.object({ id, kind: z.string(), startDate: day, endDate: day, goal: z.number(), status: z.enum(["active", "ended"]) });
 export type Challenge = z.infer<typeof challenge>;
 
-export const DASH_CARDS = ["workout", "nutrition", "water", "steps", "habits", "mobility", "skincare", "streak", "week", "upcoming"] as const;
+export const DASH_CARDS = ["workout", "quests", "nutrition", "water", "steps", "habits", "mobility", "skincare", "streak", "week", "upcoming"] as const;
 export type DashCard = (typeof DASH_CARDS)[number];
 
 export const settings = z.object({

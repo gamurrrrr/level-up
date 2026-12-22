@@ -80,6 +80,25 @@ const STRENGTH: Row[] = [
   ["crunch", "Crunch", "crunch", "core", "", "bodyweight", "Lie down with knees bent.|Lift your shoulder blades off the floor.|Lower slowly.", "Pulling on the neck", "reps"],
   ["farmer-carry", "Farmer carry", "walk", "forearms", "core,back", "dumbbell", "Hold a heavy weight in each hand.|Stand tall and walk with short steps.|Count the seconds.", "Leaning to one side|Rushing", "time"],
   ["treadmill-walk", "Treadmill or outdoor walk", "walk", "full body", "calves", "other", "Pick a pace where you can still talk.|Stand tall and let your arms swing.|Log the time in seconds.", "Holding the rails the whole time", "time"],
+  // Side Quests
+  ["dead-hang", "Dead hang", "hang", "forearms", "back,shoulders", "bodyweight", "Hold the bar just wider than your shoulders, using a step to get up.|Hang with straight arms and breathe.|Step down with control. Do not drop.", "Jumping up to the bar|Holding your breath|Dropping off", "time"],
+  ["scap-pull-up", "Shoulder blade pull-up", "scappull", "back", "shoulders,forearms", "bodyweight", "Hang with straight arms.|Pull your shoulders down, away from your ears. Your body rises only a little.|Pause, then relax slowly.", "Bending the elbows|Swinging", "reps"],
+  ["inverted-row", "Bodyweight row", "invrow", "back", "biceps,core", "bodyweight", "Set a bar at about waist height and lie under it. A fixed bar or a Smith machine works.|Keep your body in one straight line.|Pull your chest to the bar, then lower slowly.", "Hips sagging|Shrugging|Bar not locked in place", "reps"],
+  ["band-pull-up", "Band-assisted pull-up", "bandpullup", "back", "biceps,core", "band", "Loop a strong band over the bar and check it for cracks.|Step or kneel into it, holding the bar the whole time.|Pull your elbows to your ribs, then lower slowly.", "Bouncing out of the bottom|Letting the band snap back when you step out", "reps"],
+  ["assisted-pull-up", "Assisted pull-up machine", "bandpullup", "back", "biceps", "machine", "Choose how much help you want. More weight on this machine means more help.|Kneel or stand on the pad.|Pull up, then lower slowly to straight arms.", "Rushing|Stepping off while the pad is loaded", "reps"],
+  ["top-hold", "Chin over bar hold", "tophold", "back", "biceps,forearms", "bodyweight", "Use a step to get your chin over the bar.|Squeeze your shoulder blades down and hold.|Put your feet back on the step before you tire.", "Shrugging|Resting your chin on the bar", "time"],
+  ["negative-pull-up", "Slow-lower pull-up", "negative", "back", "biceps,forearms", "bodyweight", "Use a step to start with your chin over the bar.|Lower yourself as slowly as you can, aiming for 3 to 5 seconds.|Stand on the step again for the next one.", "Dropping the last part|Doing too many. These cause a lot of soreness", "reps"],
+  ["hollow-hold", "Hollow hold", "hollow", "core", "hips", "bodyweight", "Lie on your back and press your lower back into the floor.|Lift your shoulders and legs a little.|Bend your knees if your back lifts.", "Lower back arching|Holding your breath", "time"],
+  ["wall-push-up", "Wall push-up", "wallpush", "chest", "triceps,shoulders", "bodyweight", "Put your hands on a wall at chest height and step back.|Bring your chest to the wall in one straight line.|Push away.", "Hips sagging|Hands too high", "reps"],
+  ["incline-push-up", "Raised-hands push-up", "inclinepush", "chest", "triceps,shoulders,core", "bodyweight", "Put your hands on a sturdy counter, bench or box that cannot slide.|Lower your chest to the edge in one straight line.|Push away. A lower surface is harder.", "Using something that can tip|Hips sagging", "reps"],
+  ["knee-push-up", "Knee push-up", "kneepush", "chest", "triceps,shoulders", "bodyweight", "Kneel with your hands just wider than your shoulders.|Keep a straight line from head to knees.|Lower your chest, then push up.", "Bending at the hips|Elbows straight out to the side", "reps"],
+  ["negative-push-up", "Slow-lower push-up", "pushup", "chest", "triceps,shoulders,core", "bodyweight", "Start at the top on your toes.|Lower for 3 to 5 seconds in one straight line.|Put your knees down and push back up.", "Dropping at the end|Hips sagging", "reps"],
+  ["shoulder-tap", "Plank shoulder tap", "taps", "core", "shoulders", "bodyweight", "Start in a high plank with feet a bit wide.|Lift one hand and touch the other shoulder.|Switch sides without rocking.", "Hips swinging|Rushing", "reps"],
+  ["pike-push-up", "Pike push-up", "pikepush", "shoulders", "triceps", "bodyweight", "Make an upside-down V with your hips high.|Bend your elbows and lower your head toward the floor between and just ahead of your hands.|Push back up. Bend your knees if you like.", "Resting weight on your head|Hips dropping", "reps"],
+  ["wall-l-hold", "Wall L-shape hold", "lshape", "shoulders", "core", "bodyweight", "Put your hands on the floor about one leg length from a wall.|Walk your feet up to hip height so your body makes an L.|Push the floor away, then walk down.", "Shoulders sinking|Feet too high", "time"],
+  ["wall-walk", "Wall walk", "wallwalk", "shoulders", "core,chest", "bodyweight", "Start in a plank with your feet against a wall.|Walk your feet up and your hands in, only as far as you feel in control.|Walk back down slowly. Save energy for the way down.", "Going too close too soon|Arching the back", "reps"],
+  ["wall-handstand", "Tummy-to-wall handstand", "wallstand", "shoulders", "core,forearms", "bodyweight", "Wall walk up until your chest faces the wall.|Push tall through your shoulders and squeeze your tummy.|Walk down while you still have energy.", "Staying up until you are exhausted|Arching the back|Holding your breath", "time"],
+  ["easy-run", "Easy run", "run", "full body", "calves,quads", "other", "Run slowly enough to talk in short sentences.|Take short, light steps.|Slow down any time you need to.", "Starting too fast|Very long steps", "time"],
 ];
 
 type MRow = [id: string, name: string, demo: string, area: MobilityArea, muscle: Muscle, seconds: number, perSide: 0 | 1, difficulty: "easy" | "medium" | "hard", how: string];
@@ -109,6 +128,35 @@ const MOBILITY: MRow[] = [
   ["m-worlds-greatest", "World's greatest stretch", "worldgreatest", "full body", "full body", 45, 1, "medium", "Step into a long lunge with both hands down.|Reach one arm up toward the ceiling.|Follow your hand with your eyes."],
   ["m-inchworm", "Inchworm", "downdog", "full body", "full body", 45, 0, "medium", "Fold forward and walk your hands to a plank.|Pause for a breath.|Walk your feet back in and stand."],
   ["m-dead-bug", "Slow dead bug", "deadbug", "full body", "core", 40, 0, "easy", "Lie on your back with arms and knees up.|Lower the opposite arm and leg.|Keep your back gently on the floor."],
+  // Side Quests: warm-up and wrists
+  ["m-march", "Easy walk or march", "walk", "full body", "full body", 180, 0, "easy", "Walk around or march on the spot.|Let your arms swing.|You should feel warm, not tired."],
+  ["m-wrist-rock", "Wrist rocks", "wristrock", "wrists", "forearms", 45, 0, "easy", "Kneel with your hands flat on the floor.|Rock gently forward, back and in circles.|Keep it light and pain-free."],
+  // Side Quests: splits
+  ["m-half-split", "Half split", "halfsplit", "hamstrings", "hamstrings", 45, 1, "easy", "Kneel with one leg straight out in front.|Tip forward from your hips with a long back.|Bend the front knee a little if it pulls behind the knee."],
+  ["m-lizard", "Lizard stretch", "lizard", "hips", "hips", 45, 1, "medium", "Step one foot forward, outside your hands.|Let your hips sink. The back knee can rest on something soft.|Use a cushion or book under your hands."],
+  ["m-pigeon", "Pigeon stretch", "pigeon", "glutes", "glutes", 45, 1, "medium", "From hands and knees, bring one shin forward and slide the other leg back.|Put a cushion under your hip.|Do a figure-four stretch on your back instead if your knee feels it."],
+  ["m-front-split", "Supported front split", "frontsplit", "hips", "hamstrings", 45, 1, "hard", "Start in a half split with your hands on books, blocks or two chairs.|Slide the front heel forward until you feel a mild stretch, hips facing forward.|Hold yourself up with your hands. Slide back out slowly."],
+  ["m-leg-raise", "Straight leg lift", "legraise", "hamstrings", "hips", 30, 1, "easy", "Lie on your back with one leg long or bent.|Lift the other leg with your own strength, as straight as is comfortable.|Lower slowly."],
+  // Side Quests: pilates
+  ["m-breath", "Pilates breathing", "breath", "core", "core", 45, 0, "easy", "Lie on your back with knees bent.|Breathe in wide into your ribs.|Breathe out and gently draw your tummy in."],
+  ["m-toe-tap", "Toe taps", "toetap", "core", "core", 45, 0, "easy", "Lie on your back with knees above your hips.|Lower one foot to tap the floor, then switch.|Keep your back still."],
+  ["m-hundred", "The hundred", "hundred", "core", "core", 60, 0, "medium", "Lie on your back, knees bent up. Lift your head and shoulders, or keep them down.|Pump your arms in small beats.|Breathe in for 5 beats and out for 5."],
+  ["m-half-roll", "Half roll-back", "halfroll", "core", "core", 45, 0, "easy", "Sit tall with knees bent.|Round your back and roll halfway down.|Pause, then come back up."],
+  ["m-roll-up", "Roll-up", "rollup", "core", "core", 45, 0, "medium", "Lie long with your arms overhead.|Breathe out and peel up slowly toward your toes.|Roll down bit by bit. Bend your knees if you get stuck."],
+  ["m-leg-circle", "Single leg circles", "legraise", "core", "hips", 40, 1, "easy", "Lie on your back with one leg up.|Draw small circles and keep your hips still. Change direction halfway.|Bend either knee if your back or leg feels tight."],
+  ["m-roll-ball", "Rolling like a ball", "rollball", "core", "core", 40, 0, "medium", "Sit rounded, holding your shins.|Roll back to your shoulder blades, never onto your neck.|Roll up and balance."],
+  ["m-single-leg", "Single leg stretch", "singleleg", "core", "core", 45, 0, "medium", "Lie on your back and hug one knee while the other leg reaches out.|Switch legs with control.|Rest your head down if your neck is tired."],
+  ["m-double-leg", "Double leg stretch", "doubleleg", "core", "core", 40, 0, "hard", "Hug both knees in.|Reach arms and legs away, then circle back.|Reach your legs higher if your back lifts."],
+  ["m-criss-cross", "Criss-cross", "crisscross", "core", "core", 40, 0, "medium", "Hands light behind your head, one knee in.|Turn your ribs toward that knee, then switch.|Go slowly and do not pull your neck."],
+  ["m-spine-stretch", "Spine stretch forward", "seatedfold", "back", "back", 45, 0, "easy", "Sit tall with legs apart, knees soft.|Round forward one bit of your spine at a time.|Stack back up to sitting."],
+  ["m-saw", "The saw", "seatedfold", "back", "back", 45, 0, "medium", "Sit with legs apart and arms wide.|Turn, then reach your little finger past the opposite foot.|Sit back up and change sides."],
+  ["m-swimming", "Swimming", "swim", "back", "back", 40, 0, "medium", "Lie on your tummy, arms and legs long.|Lift a little and flutter opposite arm and leg.|Look at the floor to keep your neck long."],
+  ["m-side-kick", "Side leg lift", "sidelift", "glutes", "glutes", 40, 1, "easy", "Lie on your side with legs slightly forward.|Lift the top leg with a still body.|Lower slowly."],
+  ["m-clam", "Clam", "clam", "glutes", "glutes", 40, 1, "easy", "Lie on your side with knees bent and feet together.|Open the top knee like a shell.|Keep your hips still."],
+  ["m-bird-dog", "Bird dog", "birddog", "core", "core", 45, 0, "easy", "Start on hands and knees.|Reach the opposite arm and leg long.|Pause, return and switch."],
+  ["m-leg-pull", "Plank leg lift", "legpull", "core", "core", 30, 0, "hard", "Hold a high plank.|Lift one leg a little, then switch.|Put your knees down any time."],
+  ["m-teaser", "Teaser practice", "teaser", "core", "core", 40, 0, "hard", "Lie on your back with knees bent or legs long.|Roll up and balance on your sit bones.|Roll down slowly. Keep one foot down for an easier version."],
+  ["m-mermaid", "Mermaid stretch", "mermaid", "back", "back", 40, 1, "easy", "Sit with your legs folded to one side.|Reach one arm up and over.|Breathe into your ribs."],
 ];
 
 export const LIBRARY: Exercise[] = [

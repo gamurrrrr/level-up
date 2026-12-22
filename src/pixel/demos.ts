@@ -74,6 +74,48 @@ export const DEMOS: Record<string, Demo> = {
   twist: front({ sh: [32, 22], hip: [32, 38], hand: [8, 26], foot: [13, 43] }, { sh: [35, 23] }, {}),
   deepsquat: front({ sh: [32, 25], hip: [32, 38], hand: [3, 29], foot: [10, 43] }, { hip: [32, 37], sh: [32, 24] }, { still: true }),
   legswing: side({ foot2: [22, 40], hand: [40, 24] }, { foot2: [44, 34] }, { props: ["post:42"] }),
+  // Side Quests: hanging and pulling
+  hang: front({ sh: [32, 18], hip: [32, 30], hand: [11, 6], foot: [3, 46] }, { hip: [33, 30] }, { props: ["bar@hand"], noFloor: true, still: true }),
+  scappull: front({ sh: [32, 18], hip: [32, 30], hand: [11, 6], foot: [3, 46] }, { sh: [32, 14], hip: [32, 26], foot: [3, 42] }, { props: ["bar@hand"], noFloor: true }),
+  negative: front({ sh: [32, 9], hip: [32, 21], hand: [11, 6], foot: [3, 37] }, { sh: [32, 18], hip: [32, 30], foot: [3, 46] }, { props: ["bar@hand"], noFloor: true }),
+  bandpullup: front({ sh: [32, 18], hip: [32, 30], hand: [11, 6], foot: [2, 45] }, { sh: [32, 9], hip: [32, 21], foot: [2, 36] }, { props: ["loop", "bar@hand"], noFloor: true }),
+  tophold: front({ sh: [32, 9], hip: [32, 21], hand: [11, 6], foot: [3, 37] }, { sh: [32, 11], hip: [32, 23], foot: [3, 39] }, { props: ["bar@hand"], noFloor: true, still: true }),
+  invrow: side({ sh: [20, 33], hip: [33, 37], foot: [51, 42], hand: [21, 19] }, { sh: [20, 26], hip: [33, 32] }, { props: ["box:12,17,20,2", "box:12,17,2,28", "box:30,17,2,28"], elbow: -1 }),
+  hollow: side({ sh: [20, 37], hip: [32, 41], hand: [7, 32], foot: [50, 35] }, { foot: [50, 38] }, { still: true }),
+  // Side Quests: pushing and balancing
+  wallpush: side({ sh: [33, 15], hip: [28, 27], foot: [19, 43], hand: [46, 18] }, { sh: [39, 18], hip: [32, 28] }, { props: ["wall:47"] }),
+  inclinepush: side({ sh: [19, 21], hip: [31, 28], foot: [47, 41], hand: [16, 34] }, { sh: [17, 29], hip: [30, 33] }, { props: ["box:9,36,14,9"], elbow: -1 }),
+  kneepush: side({ sh: [20, 28], hip: [32, 34], foot: [46, 38], hand: [20, 42] }, { sh: [20, 37], hip: [33, 36] }, { elbow: -1, knee: -1 }),
+  taps: side({ sh: [20, 28], hip: [33, 32], foot: [50, 42], hand: [20, 42], hand2: [22, 42] }, { hand2: [25, 30] }, { elbow: -1 }),
+  pikepush: side({ sh: [25, 32], hip: [35, 23], hand: [16, 42], foot: [45, 42] }, { sh: [22, 37], hip: [33, 26] }, { elbow: -1 }),
+  wallwalk: side({ hand: [45, 43], sh: [41, 30], hip: [29, 26], foot: [13, 19] }, { hand: [25, 43], sh: [23, 31], hip: [20, 20], foot: [13, 2] }, { props: ["wall:8"] }),
+  lshape: side({ hand: [33, 43], sh: [31, 29], hip: [30, 17], foot: [11, 17] }, { hip: [29, 16] }, { props: ["wall:8"], still: true }),
+  wallstand: side({ hand: [23, 43], sh: [21, 31], hip: [19, 20], foot: [13, 2] }, { hip: [20, 20] }, { props: ["wall:8"], still: true }),
+  wristrock: side({ ...quad }, { hip: [32, 30], sh: [16, 29] }, { knee: -1 }),
+  // Side Quests: splits
+  halfsplit: side({ hip: [28, 31], sh: [31, 18], hand: [36, 31], foot: [45, 42], foot2: [14, 43] }, { hip: [26, 31], sh: [36, 24], hand: [42, 37] }, {}),
+  lizard: side({ hip: [28, 35], sh: [40, 29], hand: [45, 43], foot: [40, 43], foot2: [10, 43] }, { hip: [28, 37], sh: [40, 32] }, { still: true }),
+  pigeon: side({ hip: [30, 39], sh: [33, 26], hand: [39, 39], foot: [38, 42], foot2: [11, 42] }, { sh: [41, 33], hand: [52, 42] }, {}),
+  frontsplit: side({ hip: [30, 32], sh: [31, 19], hand: [36, 32], foot: [46, 42], foot2: [15, 43] }, { hip: [30, 37], sh: [30, 24], hand: [36, 36], foot: [49, 42], foot2: [12, 43] }, { props: ["box:33,37,6,8"] }),
+  legraise: side({ sh: [17, 41], hip: [30, 41], hand: [27, 43], foot: [49, 42], foot2: [49, 42] }, { foot: [36, 23] }, { elbow: -1 }),
+  // Side Quests: pilates
+  breath: side({ sh: [17, 41], hip: [30, 41], hand: [25, 38], foot: [41, 43] }, { hand: [25, 36] }, { elbow: -1, still: true }),
+  toetap: side({ sh: [18, 41], hip: [31, 41], hand: [29, 43], foot: [43, 32], foot2: [43, 32] }, { foot: [44, 43] }, { elbow: -1 }),
+  hundred: side({ sh: [19, 37], hip: [31, 41], hand: [33, 35], foot: [43, 31] }, { hand: [33, 39] }, {}),
+  halfroll: side({ hip: [26, 40], sh: [26, 27], hand: [38, 32], foot: [43, 43] }, { sh: [16, 32], hand: [30, 31] }, {}),
+  rollup: side({ hip: [30, 41], sh: [17, 41], hand: [4, 38], foot: [49, 42] }, { sh: [35, 29], hand: [48, 35] }, {}),
+  rollball: side({ hip: [31, 40], sh: [29, 28], hand: [39, 36], foot: [41, 41] }, { hip: [32, 33], sh: [21, 37], hand: [34, 29], foot: [38, 25] }, {}),
+  singleleg: side({ sh: [19, 37], hip: [31, 41], hand: [33, 34], foot: [39, 34], foot2: [49, 34] }, { foot: [49, 34], foot2: [39, 34] }, {}),
+  doubleleg: side({ sh: [19, 37], hip: [31, 41], hand: [33, 34], foot: [39, 34] }, { hand: [9, 28], foot: [49, 32] }, {}),
+  crisscross: side({ sh: [19, 37], hip: [31, 41], hand: [14, 32], foot: [39, 34], foot2: [49, 34] }, { sh: [21, 35], hand: [17, 29], foot: [49, 34], foot2: [39, 34] }, {}),
+  swim: side({ sh: [20, 39], hip: [33, 41], hand: [6, 35], hand2: [6, 42], foot: [51, 42], foot2: [51, 36] }, { hand: [6, 42], hand2: [6, 35], foot: [51, 36], foot2: [51, 42] }, {}),
+  sidelift: side({ sh: [17, 39], hip: [30, 41], hand: [12, 43], foot: [49, 41], foot2: [49, 43] }, { foot: [47, 31] }, {}),
+  clam: side({ sh: [17, 39], hip: [30, 41], hand: [12, 43], foot: [43, 42], foot2: [44, 43] }, { foot: [37, 39] }, {}),
+  birddog: side({ ...quad, hand2: [21, 43], foot2: [47, 43] }, { hand2: [7, 28], foot2: [55, 29] }, { knee: -1 }),
+  legpull: side({ sh: [20, 28], hip: [33, 32], foot: [50, 42], hand: [20, 42], foot2: [50, 42] }, { foot2: [51, 32] }, { elbow: -1 }),
+  teaser: side({ hip: [30, 41], sh: [17, 41], hand: [5, 36], foot: [47, 35] }, { sh: [23, 30], hand: [36, 28], foot: [43, 28] }, {}),
+  mermaid: front({ sh: [32, 24], hip: [32, 38], hand: [10, 34], foot: [12, 43] }, { sh: [38, 26], hand: [10, 30] }, {}),
+  run: side({ hip: [31, 28], sh: [33, 15], foot: [40, 41], foot2: [17, 38], hand: [27, 24], hand2: [42, 21] }, { foot: [17, 38], foot2: [40, 41], hand: [42, 21], hand2: [27, 24] }, {}),
 };
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -123,6 +165,7 @@ export function drawDemo(ctx: CanvasRenderingContext2D, demo: Demo, t: number): 
     if (name === "cable2" && foot2) line([v[0], v[1]], foot2, 1, C.gearDark);
     if (name === "topcable") line([32, 0], [32, hand[1]], 1, C.gearDark);
     if (name === "sidecables") { line([4, 6], [32 - hand[0], hand[1]], 1, C.gearDark); line([60, 6], [32 + hand[0], hand[1]], 1, C.gearDark); }
+    if (name === "loop") { const y = 32 + foot[1] - 46; line([32, 6], [32, Math.max(12, y + 13)], 1, C.gear); }
     if (name === "barspot") px(18, 1, 22, 2, C.gearDark);
   }
 

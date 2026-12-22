@@ -26,12 +26,13 @@ export function SummaryPage() {
   const { unit } = useSettings();
   const all = useDoneSessions();
   const s = useLiveQuery(async () => (await db.sessions.get(id)) ?? null, [id]);
+  const questId = useLiveQuery(async () => (s?.quest ? (await db.questRuns.get(s.quest.run))?.questId : undefined), [s?.quest?.run]);
   const [del, setDel] = useState(false);
   const [edit, setEdit] = useState<{ ex: string; set: SetEntry } | null>(null);
   const records = useMemo(() => (s && all ? findRecords(s, all) : []), [s, all]);
   if (s === undefined || !all) return null;
   if (s === null || s.status !== "done") return <Card><Empty icon="book" title="Workout not found" action={<LinkBtn to="/workouts/history">See history</LinkBtn>} /></Card>;
-  const before = all.filter((x) => x.id !== s.id && x.startedAt < s.startedAt && (s.templateId ? x.templateId === s.templateId : false)).sort((a, b) => b.startedAt - a.startedAt);
+  const before = all.filter((x) => x.id !== s.id && x.startedAt < s.startedAt && (s.quest && !s.templateId ? x.quest?.run === s.quest.run && x.name === s.name : s.templateId ? x.templateId === s.templateId : false)).sort((a, b) => b.startedAt - a.startedAt);
   const prev = before[0];
   const volume = sessionVolume(s), minutes = ((s.finishedAt ?? s.startedAt) - s.startedAt) / 1000;
   const usual = mean(before.slice(0, 4).map(sessionVolume));
@@ -60,7 +61,7 @@ export function SummaryPage() {
           <div className="mt-2 flex flex-wrap gap-1.5">{e.sets.map((x) => <button key={x.id} type="button" aria-label="Edit this set" className="chip min-h-10 text-ink" onClick={() => setEdit({ ex: e.id, set: x })}>{x.warmup && <span className="text-dim">Warm-up</span>}{e.tracking === "time" ? `${x.reps} sec` : x.weight ? `${showWeight(x.weight, unit)} × ${x.reps}` : `${x.reps} reps`}</button>)}</div>{e.note && <p className="mt-2 text-sm text-dim">{e.note}</p>}</div>)}</List>
         <p className="mt-2 text-xs text-dim">Typed something wrong? Tap a set to fix it.</p>
       </Card>
-      {fresh && <LinkBtn to="/" className="w-full">Done</LinkBtn>}
+      {fresh && <LinkBtn to={questId ? `/quests/${questId}` : "/"} className="w-full">{questId ? "Back to my quest" : "Done"}</LinkBtn>}
       <Btn look="ghost" className="w-full text-rose" onClick={() => setDel(true)}><Trash2 size={16} /> Delete this workout</Btn>
       <Confirm open={del} onClose={() => setDel(false)} title="Delete this workout?" text="Its sets, records and XP are removed too. This cannot be undone." yes="Delete" danger onYes={async () => { await db.sessions.delete(s.id); await refreshInsights(); nav("/workouts/history", { replace: true }); }} />
       <Sheet open={edit !== null} onClose={() => setEdit(null)} title="Fix this set" foot={<><Btn look="danger" onClick={async () => { await editSessionExercise(s.id, edit!.ex, (x) => { x.sets = x.sets.filter((q) => q.id !== edit!.set.id); }); setEdit(null); }}>Delete set</Btn><Btn disabled={!edit?.set.reps} onClick={async () => { await editSessionExercise(s.id, edit!.ex, (x) => { x.sets = x.sets.map((q) => (q.id === edit!.set.id ? edit!.set : q)); }); await refreshInsights(); setEdit(null); }}>Save</Btn></>}>

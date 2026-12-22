@@ -56,13 +56,14 @@ export function habitRate(h: Habit, logs: HabitLog[], from: string, today: strin
   return { done: mine.filter((l) => l.date >= start && h.days.includes(weekday(l.date)) && habitDone(h, l.value)).length, planned };
 }
 
-export interface WeekReview { start: string; workouts: number; before: number; sets: number; volume: number; volumeBefore: number; records: number; mobility: number; food: Record<NutrientKey, number | null>; foodDays: number }
+export interface WeekReview { start: string; workouts: number; before: number; sets: number; volume: number; volumeBefore: number; records: number; mobility: number; runs: number; food: Record<NutrientKey, number | null>; foodDays: number }
 export function reviewWeek(d: GameData, diary: DiaryEntry[], start: string): WeekReview {
   const end = addDays(start, 6), prev = addDays(start, -7);
   const real = realWorkouts(d.sessions);
   const now = real.filter((s) => s.date >= start && s.date <= end), old = real.filter((s) => s.date >= prev && s.date < start);
   const vol = (xs: Session[]) => xs.reduce((n, s) => n + sessionVolume(s), 0);
   const avg = Object.fromEntries(NUTRIENTS.map((k) => { const p = foodDays(diary, start, end, k); return [k, p.length ? p.reduce((n, x) => n + x.value, 0) / p.length : null]; })) as Record<NutrientKey, number | null>;
+  const moves = d.mobility.filter((m) => m.date >= start && m.date <= end);
   const upTo = real.filter((s) => s.date <= end);
-  return { start, workouts: now.length, before: old.length, sets: now.reduce((n, s) => n + sessionSets(s), 0), volume: vol(now), volumeBefore: vol(old), records: recordCount(upTo) - recordCount(upTo.filter((s) => s.date < start)), mobility: d.mobility.filter((m) => m.date >= start && m.date <= end).length, food: avg, foodDays: new Set(diary.filter((x) => x.date >= start && x.date <= end).map((x) => x.date)).size };
+  return { start, workouts: now.length, before: old.length, sets: now.reduce((n, s) => n + sessionSets(s), 0), volume: vol(now), volumeBefore: vol(old), records: recordCount(upTo) - recordCount(upTo.filter((s) => s.date < start)), mobility: moves.filter((m) => m.kind !== "run").length, runs: moves.filter((m) => m.kind === "run").length, food: avg, foodDays: new Set(diary.filter((x) => x.date >= start && x.date <= end).map((x) => x.date)).size };
 }

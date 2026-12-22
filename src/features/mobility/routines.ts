@@ -18,7 +18,7 @@ export async function copyRoutine(r: Routine, name = `${r.name} (copy)`): Promis
   return id;
 }
 
-export interface Step { exercise: Exercise; seconds: number; side?: "Left side" | "Right side"; index: number }
+export interface Step { exercise: Exercise; seconds: number; side?: "Left side" | "Right side"; index: number; note?: string }
 /** The list the player walks through. One-sided stretches become two steps. */
 export function stepsFor(r: Routine, byId: Map<string, Exercise>): Step[] {
   return r.items.flatMap((i, index) => {

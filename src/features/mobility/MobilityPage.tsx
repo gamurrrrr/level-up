@@ -19,7 +19,7 @@ export function MobilityPage() {
   return (
     <div className="space-y-4">
       <PageHead title="Mobility" />
-      <Segments label="Mobility sections" value={tab} onChange={setTab} options={[{ id: "routines", name: "Routines" }, { id: "moves", name: "Stretches" }, { id: "history", name: "History" }]} />
+      <Segments label="Mobility sections" value={tab} onChange={setTab} options={[{ id: "routines", name: "Routines" }, { id: "moves", name: "Moves" }, { id: "history", name: "History" }]} />
       {tab === "routines" ? <Routines /> : tab === "moves" ? <Moves /> : <History />}
     </div>
   );

@@ -1,6 +1,6 @@
 /** Everything that changes workouts in the database. Each set is saved the moment you tap or type. */
 import { db } from "@/database/db";
-import type { Exercise, Program, Session, SessionExercise, Template } from "@/types/schema";
+import type { Exercise, PlannedExercise, Program, QuestRef, Session, SessionExercise, Template } from "@/types/schema";
 import { toDay, daysBetween } from "@/utils/dates";
 import { uid } from "@/utils/misc";
 import { LIBRARY_BY_ID } from "./library";
@@ -10,7 +10,7 @@ export async function allExercises(): Promise<Map<string, Exercise>> {
   return new Map([...LIBRARY_BY_ID, ...(await db.exercises.toArray()).map((e) => [e.id, e] as const)]);
 }
 /** Starts a workout, or gives back the one already running, so there is never more than one. */
-export async function startSession(opts: { template?: Template; program?: Program }): Promise<Session> {
+export async function startSession(opts: { template?: Template; program?: Program; quest?: QuestRef; name?: string; planned?: PlannedExercise[] }): Promise<Session> {
   const exercises = await allExercises();
   return db.transaction("rw", db.sessions, async () => {
     const running = await db.sessions.where("status").equals("active").first();

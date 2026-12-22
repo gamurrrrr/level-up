@@ -27,6 +27,9 @@ import { AddFoodPage } from "@/features/nutrition/AddFoodPage";
 import { MobilityPage } from "@/features/mobility/MobilityPage";
 import { RoutinePage } from "@/features/mobility/RoutinePage";
 import { PlayerPage } from "@/features/mobility/PlayerPage";
+import { QuestPage } from "@/features/quests/QuestPage";
+import { QuestPlayPage } from "@/features/quests/QuestPlayPage";
+import { NewQuestPage } from "@/features/quests/NewQuestPage";
 import { SelfCarePage } from "@/features/selfcare/SelfCarePage";
 import { UpdateBanner } from "./UpdateBanner";
 
@@ -45,7 +48,7 @@ function Shell() {
   const { pathname } = useLocation();
   const { theme } = useSettings();
   const today = useToday();
-  const full = pathname === "/session" || pathname.startsWith("/mobility/play/") || pathname === "/nutrition/scan";
+  const full = pathname === "/session" || /^\/(mobility|quests\/[^/]+)\/play\//.test(pathname) || pathname === "/nutrition/scan";
   useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
   useEffect(() => { void refreshInsights(); }, [today]);
@@ -71,6 +74,10 @@ function Shell() {
             <Route path="/mobility" element={<MobilityPage />} />
             <Route path="/mobility/routine/:id" element={<RoutinePage />} />
             <Route path="/mobility/play/:id" element={<PlayerPage />} />
+            <Route path="/quests" element={<Navigate to="/workouts/quests" replace />} />
+            <Route path="/quests/new" element={<NewQuestPage />} />
+            <Route path="/quests/:id" element={<QuestPage />} />
+            <Route path="/quests/:id/play/:step" element={<QuestPlayPage />} />
             <Route path="/selfcare" element={<SelfCarePage />} />
             <Route path="/selfcare/:tab" element={<SelfCarePage />} />
             <Route path="/progress" element={<ProgressPage />} />
@@ -114,7 +121,7 @@ function Dock({ path }: { path: string }) {
       <UpdateBanner />
       <nav aria-label="Main" className="grid grid-cols-6 border-t-2 border-line bg-card px-1 pb-[env(safe-area-inset-bottom)]">
         {TABS.map(([to, name, icon]) => {
-          const on = to === "/" ? path === "/" : path.startsWith(to);
+          const on = to === "/" ? path === "/" : path.startsWith(to) || (to === "/workouts" && path.startsWith("/quests"));
           return <NavLink key={to} to={to} className={cx("flex min-h-[60px] flex-col items-center justify-center gap-1 text-[11px] font-bold", on ? "text-main" : "text-dim")}><span className={cx("transition-transform", on ? "-translate-y-0.5" : "opacity-60 grayscale-50")}><Icon name={icon} size={26} /></span>{name}</NavLink>;
         })}
       </nav>

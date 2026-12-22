@@ -10,19 +10,20 @@ import { Icon } from "@/pixel/Px";
 import { DAY_NAMES, DAY_SHORT, niceDay, clock, fromDay } from "@/utils/dates";
 import { cx, plural, showVolume, uid } from "@/utils/misc";
 import { CoachSpot } from "../coach/CoachBox";
+import { QuestsList } from "../quests/QuestsList";
 import { EXAMPLES, addExample, startSession } from "./actions";
 import { programWeek, sessionSets, sessionVolume, trainingDays, weekPlan } from "./logic";
 import { CustomExercise, SearchTools, Thumb, useExerciseSearch } from "./ExercisePicker";
 
-type Tab = "plan" | "templates" | "library" | "history";
+type Tab = "plan" | "quests" | "templates" | "library" | "history";
 export function WorkoutsPage() {
   const tab = (useParams().tab ?? "plan") as Tab;
   const nav = useNavigate();
   return (
     <>
-      <PageHead title="Workouts" />
-      <Segments label="Workout sections" value={tab} onChange={(t) => nav(t === "plan" ? "/workouts" : `/workouts/${t}`, { replace: true })} options={[{ id: "plan", name: "Plan" }, { id: "templates", name: "Workouts" }, { id: "library", name: "Library" }, { id: "history", name: "History" }]} />
-      <div className="mt-4 space-y-4">{tab === "templates" ? <Templates /> : tab === "library" ? <Library /> : tab === "history" ? <History /> : <Plan />}</div>
+      <PageHead title={tab === "quests" ? "Side Quests" : "Workouts"} />
+      <Segments label="Workout sections" value={tab} onChange={(t) => nav(t === "plan" ? "/workouts" : `/workouts/${t}`, { replace: true })} options={[{ id: "plan", name: "Plan" }, { id: "quests", name: "Quests" }, { id: "templates", name: "Workouts" }, { id: "library", name: "Library" }, { id: "history", name: "History" }]} />
+      <div className="mt-4 space-y-4">{tab === "quests" ? <QuestsList /> : tab === "templates" ? <Templates /> : tab === "library" ? <Library /> : tab === "history" ? <History /> : <Plan />}</div>
     </>
   );
 }

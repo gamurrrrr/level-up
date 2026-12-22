@@ -3,16 +3,22 @@
  * it is all worked out from your real records, so it can never drift or be counted twice.
  * Food never gives XP for eating less. Rest days never break anything.
  */
-import type { Challenge, DiaryEntry, Habit, HabitLog, MobilitySession, Product, ProductUse, Program, Session, Metric, Water } from "@/types/schema";
+import type { Challenge, DiaryEntry, Habit, HabitLog, MobilitySession, Product, ProductUse, Program, QuestRun, Session, Metric, Water } from "@/types/schema";
 import type { IconName } from "@/pixel/sprites";
 import { addDays, daysBetween, weekday, weekStart } from "@/utils/dates";
 import { allRecords, planFor, sessionSets, weekPlan } from "../workouts/logic";
+import { trulyFinished } from "../quests/logic";
 
 export interface GameData {
   sessions: Session[]; mobility: MobilitySession[]; products: Product[]; uses: ProductUse[]; habits: Habit[]; habitLogs: HabitLog[];
-  diary: Pick<DiaryEntry, "date">[]; metrics: Pick<Metric, "date">[]; water: Pick<Water, "date">[]; programs: Program[]; today: string;
+  diary: Pick<DiaryEntry, "date">[]; metrics: Pick<Metric, "date">[]; water: Pick<Water, "date">[]; programs: Program[]; quests: QuestRun[]; today: string;
 }
-export const XP = { workout: 50, record: 10, mobility: 25, routine: 10, habit: 5 };
+export const XP = { workout: 50, record: 10, mobility: 25, routine: 10, habit: 5, quest: 150 };
+const stretches = (d: GameData) => d.mobility.filter((m) => m.done > 0 && m.kind !== "run");
+const runs = (d: GameData) => d.mobility.filter((m) => m.done > 0 && m.kind === "run");
+/** Sessions done as part of any Side Quest. */
+export const questSessions = (d: GameData, run?: string): number => [...realWorkouts(d.sessions), ...d.mobility.filter((m) => m.done > 0)].filter((x) => x.quest && (!run || x.quest.run === run)).length;
+export const questsFinished = (d: GameData): number => d.quests.filter((q) => trulyFinished(q, questSessions(d, q.id))).length;
 const HABITS_PER_DAY = 5;
 
 /** Finished workouts with at least one completed set. */
@@ -41,7 +47,7 @@ export function totalXp(d: GameData): number {
   for (const l of d.habitLogs) { const h = habitById.get(l.habitId); if (h && habitDone(h, l.value)) perDay.set(l.date, (perDay.get(l.date) ?? 0) + 1); }
   const habitCount = [...perDay.values()].reduce((a, n) => a + Math.min(n, HABITS_PER_DAY), 0);
   const recordsXp = [...allRecords(real).values()].reduce((n, r) => n + Math.min(3, r.length) * XP.record, 0);
-  return real.length * XP.workout + recordsXp + d.mobility.filter((m) => m.done > 0).length * XP.mobility + finishedRoutines(d.products, d.uses).length * XP.routine + habitCount * XP.habit;
+  return real.length * XP.workout + recordsXp + stretches(d).length * XP.mobility + runs(d).length * XP.workout + questsFinished(d) * XP.quest + finishedRoutines(d.products, d.uses).length * XP.routine + habitCount * XP.habit;
 }
 /** Each level needs 50 XP more than the one before: 100, 150, 200... */
 export function levelFor(xp: number): { level: number; into: number; need: number } {
@@ -89,8 +95,10 @@ export const BADGES: Badge[] = [
   { id: "ten-workouts", name: "Perfect ten", how: "Finish 10 workouts", icon: "star", progress: (d) => [realWorkouts(d.sessions).length, 10] },
   { id: "fifty-workouts", name: "Fifty strong", how: "Finish 50 workouts", icon: "trophy", progress: (d) => [realWorkouts(d.sessions).length, 50] },
   { id: "ten-records", name: "Record breaker", how: "Set 10 personal records", icon: "flame", progress: (d) => [recordCount(d.sessions), 10] },
-  { id: "first-mobility", name: "Bendy", how: "Finish your first mobility routine", icon: "stretch", progress: (d) => [d.mobility.filter((m) => m.done > 0).length, 1] },
-  { id: "ten-mobility", name: "Super bendy", how: "Finish 10 mobility routines", icon: "heart", progress: (d) => [d.mobility.filter((m) => m.done > 0).length, 10] },
+  { id: "first-mobility", name: "Bendy", how: "Finish your first mobility routine", icon: "stretch", progress: (d) => [stretches(d).length, 1] },
+  { id: "ten-mobility", name: "Super bendy", how: "Finish 10 mobility routines", icon: "heart", progress: (d) => [stretches(d).length, 10] },
+  { id: "first-quest", name: "Quest begun", how: "Finish your first Side Quest session", icon: "quest", progress: (d) => [questSessions(d), 1] },
+  { id: "quest-done", name: "Quest hero", how: "Finish a whole Side Quest", icon: "trophy", progress: (d) => [questsFinished(d), 1] },
   { id: "skin-week", name: "Glow up", how: "Finish 14 skincare routines", icon: "sparkle", progress: (d) => [finishedRoutines(d.products, d.uses).length, 14] },
   { id: "thirty-days", name: "Thirty days", how: "Track something on 30 different days", icon: "book", progress: (d) => [trackedDays(d).size, 30] },
   { id: "four-weeks", name: "Steady", how: "Move at least once a week, 4 weeks in a row", icon: "moon", progress: (d) => [weeklyStreak(d), 4] },
@@ -106,7 +114,7 @@ export const THEMES = [
 
 export const CHALLENGES = [
   { kind: "move3", name: "Move 3 times", about: "Any 3 workouts or mobility sessions in 7 days", days: 7, goal: 3, count: (d: GameData, a: string, b: string) => [...realWorkouts(d.sessions), ...d.mobility].filter((x) => x.date >= a && x.date <= b).length },
-  { kind: "stretch4", name: "Stretch it out", about: "4 mobility sessions in 14 days", days: 14, goal: 4, count: (d: GameData, a: string, b: string) => d.mobility.filter((x) => x.date >= a && x.date <= b).length },
+  { kind: "stretch4", name: "Stretch it out", about: "4 mobility sessions in 14 days", days: 14, goal: 4, count: (d: GameData, a: string, b: string) => stretches(d).filter((x) => x.date >= a && x.date <= b).length },
   { kind: "glow10", name: "Glow time", about: "10 full skincare routines in 14 days", days: 14, goal: 10, count: (d: GameData, a: string, b: string) => finishedRoutines(d.products, d.uses).filter((x) => x.date >= a && x.date <= b).length },
 ] as const;
 export const challengeProgress = (c: Challenge, d: GameData): number => CHALLENGES.find((x) => x.kind === c.kind)?.count(d, c.startDate, c.endDate) ?? 0;

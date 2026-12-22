@@ -152,7 +152,7 @@ const LiveExercise = memo(function LiveExercise({ sid, e, i, count, ex, last, op
             <div className="min-w-0 flex-1 text-sm">
               <p className="text-dim capitalize">{ex ? [ex.primary, ...ex.secondary].join(", ") : ""}</p>
               <p className="mt-1 font-bold">Last time{last ? `, ${midDay(last.date)}` : ""}</p>
-              {last ? <p className="text-dim">{last.sets.map((x) => setText(x, e.tracking, unit)).join(", ")}{weighted ? ` (${unit})` : ""}</p> : <p className="text-dim">First time! Pick a weight that feels manageable.</p>}
+              {last ? <p className="text-dim">{last.sets.map((x) => setText(x, e.tracking, unit)).join(", ")}{weighted ? ` (${unit})` : ""}</p> : <p className="text-dim">{weighted ? "First time! Pick a weight that feels manageable." : "First time! Stop while it still feels tidy."}</p>}
             </div>
             <IconBtn label={`Options for ${e.name}`} className="-mt-1 -mr-1" onClick={() => setMenu(true)}><MoreHorizontal /></IconBtn>
           </div>

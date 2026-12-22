@@ -17,12 +17,14 @@ import { cx, move, num, plural } from "@/utils/misc";
 import { totals } from "@/services/nutrition/logic";
 import { addWater, setHabit } from "../daily";
 import { MetricSheet } from "../MetricSheet";
+import { useQuests } from "../quests/data";
+import { dueToday } from "../quests/logic";
 import { HabitRow } from "../selfcare/HabitRow";
 import { needsInstall } from "@/hooks/install";
 import { PREVIEW } from "@/utils/preview";
 import { backupNow } from "@/database/backup";
 
-const CARD_NAME: Record<DashCard, string> = { workout: "Today's workout", nutrition: "Calories and macros", water: "Water", steps: "Steps", habits: "Habits", mobility: "Mobility", skincare: "Skincare", streak: "Streak", week: "This week", upcoming: "Coming up" };
+const CARD_NAME: Record<DashCard, string> = { workout: "Today's workout", quests: "Side Quests", nutrition: "Calories and macros", water: "Water", steps: "Steps", habits: "Habits", mobility: "Mobility", skincare: "Skincare", streak: "Streak", week: "This week", upcoming: "Coming up" };
 
 export function HomePage() {
   const settings = useSettings();
@@ -33,7 +35,7 @@ export function HomePage() {
   const hour = new Date().getHours();
   const hello = hour < 5 ? "Still up?" : hour < 12 ? "Good morning!" : hour < 18 ? "Good afternoon!" : "Good evening!";
   const cards: Record<DashCard, ReactNode> = {
-    workout: <WorkoutCard />, nutrition: <FoodCard />, water: <WaterCard onAdd={() => setQuick("water")} />, steps: <StepsCard onLog={() => setMetric("steps")} />, habits: <HabitsCard />,
+    workout: <WorkoutCard />, quests: <QuestCard />, nutrition: <FoodCard />, water: <WaterCard onAdd={() => setQuick("water")} />, steps: <StepsCard onLog={() => setMetric("steps")} />, habits: <HabitsCard />,
     mobility: <MobilityCard />, skincare: <SkinCard />, streak: settings.gamification ? <StreakCard /> : null, week: <WeekCard />, upcoming: <UpcomingCard />,
   };
   return (
@@ -97,6 +99,21 @@ function WorkoutCard() {
         : day?.type === "rest" ? <div className="flex items-center gap-3"><Icon name="moon" size={36} /><div><p className="font-bold">Rest day</p><p className="text-sm text-dim">Resting is part of getting stronger.</p></div></div>
         : day?.type === "mobility" ? <Row className="py-0" to="/mobility" left={<Icon name="stretch" size={32} />} title="Mobility day" sub="Pick a routine" />
         : <><p className="text-sm text-dim">{program ? "Nothing planned for today." : "You have no program yet."}</p><LinkBtn to="/workouts" look="soft" className="mt-3 w-full">{program ? "Open my plan" : "Set up a program"}</LinkBtn></>}
+    </Card>
+  );
+}
+function QuestCard() {
+  const today = useToday();
+  const q = useQuests();
+  if (!q) return null;
+  const on = q.open.filter((o) => o.run.status === "active");
+  return (
+    <Card>
+      <CardHead icon="quest" title="Side Quests" right={on.length > 0 && <LinkBtn to="/workouts/quests" look="ghost" className="-my-2 text-sm">See all</LinkBtn>} />
+      {on.length ? <List>{on.map((o) => {
+        const did = o.logs.some((l) => l.date === today && l.enough), due = dueToday(o.run, o.now, o.logs, today);
+        return <Row key={o.run.id} to={`/quests/${o.def.id}`} left={<Icon name={o.def.icon} size={32} />} title={o.def.name} sub={o.now.weekDone ? `Week ${o.run.week + 1} done! Pick what's next` : did ? "Done for today. Nice!" : due ? `Today: ${o.now.next!.session.name}` : `Week ${o.run.week + 1}, next: ${o.now.next?.session.name ?? ""}`} right={due ? <span className="btn btn-main min-h-11 px-3 text-sm">Go</span> : undefined} />;
+      })}</List> : <Row className="py-0" to="/workouts/quests" title="Pick a goal to follow" sub="Pull-ups, splits, pilates and more" />}
     </Card>
   );
 }
@@ -169,11 +186,11 @@ function WeekCard() {
   if (!d) return null;
   const start = weekStart(d.today);
   const program = d.programs.find((p) => isRunning(p, d.today));
-  const w = realWorkouts(d.sessions).filter((s) => s.date >= start), m = d.mobility.filter((s) => s.date >= start);
+  const w = realWorkouts(d.sessions).filter((s) => s.date >= start), m = d.mobility.filter((s) => s.date >= start && s.kind !== "run"), runs = d.mobility.filter((s) => s.date >= start && s.kind === "run");
   return (
     <Card><CardHead icon="calendar" title="This week" right={program ? <span className="chip">{weekPlan(program, d.sessions, d.today).filter((x) => x.session).length}/{trainingDays(program)} planned</span> : null} />
-      <div className="grid grid-cols-7 gap-1.5 text-center">{DAY_SHORT.map((n, i) => { const date = addDays(start, i); const a = w.some((s) => s.date === date), b = m.some((s) => s.date === date); return <div key={n}><div role="img" aria-label={`${n}: ${a ? "workout" : ""}${a && b ? " and " : ""}${b ? "mobility" : ""}${!a && !b ? "nothing logged" : ""}`} className={cx("flex h-11 items-center justify-center rounded-lg border-2", date === d.today ? "border-main" : "border-line", (a || b) && "bg-raised")}>{a ? <Icon name="dumbbell" size={22} /> : b ? <Icon name="stretch" size={22} /> : null}</div><p className="mt-1 text-xs text-dim">{n}</p></div>; })}</div>
-      <p className="mt-2 text-sm text-dim">{plural(w.length, "workout")}, {plural(m.length, "mobility session")}</p></Card>
+      <div className="grid grid-cols-7 gap-1.5 text-center">{DAY_SHORT.map((n, i) => { const date = addDays(start, i); const a = w.some((s) => s.date === date), b = m.some((s) => s.date === date), r = runs.some((s) => s.date === date), what = [a && "workout", r && "run", b && "mobility"].filter(Boolean).join(" and "); return <div key={n}><div role="img" aria-label={`${n}: ${what || "nothing logged"}`} className={cx("flex h-11 items-center justify-center rounded-lg border-2", date === d.today ? "border-main" : "border-line", what && "bg-raised")}>{a ? <Icon name="dumbbell" size={22} /> : r ? <Icon name="shoe" size={22} /> : b ? <Icon name="stretch" size={22} /> : null}</div><p className="mt-1 text-xs text-dim">{n}</p></div>; })}</div>
+      <p className="mt-2 text-sm text-dim">{plural(w.length, "workout")}, {runs.length > 0 && `${plural(runs.length, "run")}, `}{plural(m.length, "mobility session")}</p></Card>
   );
 }
 function UpcomingCard() {

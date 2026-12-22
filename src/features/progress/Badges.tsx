@@ -21,7 +21,7 @@ export function Badges({ d }: { d: GameData }) {
         <p className="mt-3 text-sm text-dim">{next ? `Level ${next.level} unlocks the ${next.name} colour theme.` : "You unlocked every colour theme!"}</p>
         <LinkBtn to="/settings" look="ghost" className="-ml-2.5 text-sm">Change theme</LinkBtn>
         <Btn look="ghost" className="text-sm" aria-expanded={how} onClick={() => setHow(!how)}>How XP works</Btn>
-        {how && <ul className="list-disc space-y-1 pl-5 text-sm text-dim"><li>Workout: {XP.workout} XP</li><li>Personal record: {XP.record} XP, up to 3 per exercise</li><li>Mobility session: {XP.mobility} XP</li><li>Full skincare routine: {XP.routine} XP</li><li>Habit done: {XP.habit} XP, up to 5 a day</li><li>Food never gives or takes XP, and rest days cost nothing.</li></ul>}
+        {how && <ul className="list-disc space-y-1 pl-5 text-sm text-dim"><li>Workout: {XP.workout} XP</li><li>Personal record: {XP.record} XP, up to 3 per exercise</li><li>Mobility or pilates session: {XP.mobility} XP</li><li>Run from a Side Quest: {XP.workout} XP</li><li>Finished Side Quest: {XP.quest} XP bonus</li><li>Full skincare routine: {XP.routine} XP</li><li>Habit done: {XP.habit} XP, up to 5 a day</li><li>Food never gives or takes XP, and rest days cost nothing.</li></ul>}
       </Card>
       <Card><CardHead icon="flame" title="Streaks" /><div className="grid grid-cols-2 gap-3"><Big n={plural(dailyStreak(d), "day")} label="of tracking something" /><Big n={plural(weeklyStreak(d), "week")} label="with a workout or stretch" /></div></Card>
       <Card>

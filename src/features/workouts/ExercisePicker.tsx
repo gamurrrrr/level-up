@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Plus, Search } from "lucide-react";
 import { db } from "@/database/db";
-import { EQUIPMENT, MUSCLES, type Exercise, type Muscle } from "@/types/schema";
+import { EQUIPMENT, MOBILITY_AREAS, MUSCLES, type Exercise, type Muscle } from "@/types/schema";
 import { useExercises } from "@/hooks/data";
 import { Btn, Empty, Field, List, Row, Segments, Sheet } from "@/components/ui";
 import { cx, uid } from "@/utils/misc";
@@ -50,7 +50,6 @@ export function CustomExercise({ open, onClose, category = "strength", name = ""
 }
 function CustomForm({ onClose, category, name, onSaved, existing }: { onClose: () => void; category: "strength" | "mobility"; name: string; onSaved?: (e: Exercise) => void; existing?: Exercise }) {
   const [f, set] = useState<Exercise>(existing ?? { id: `my-${uid()}`, name, category, primary: category === "mobility" ? "hips" : "chest", secondary: [], equipment: category === "mobility" ? "bodyweight" : "dumbbell", tracking: category === "mobility" ? "time" : "weight", instructions: [], mistakes: [], custom: true, ...(category === "mobility" ? { area: "hips", seconds: 40 } : {}) });
-  const areas = ["hips", "ankles", "shoulders", "back", "hamstrings", "glutes", "full body"] as const;
   const save = async () => { const e = { ...f, name: f.name.trim(), instructions: f.instructions.filter((x) => x.trim()) }; await db.exercises.put(e); onSaved?.(e); onClose(); };
   return (
     <>
@@ -59,7 +58,7 @@ function CustomForm({ onClose, category, name, onSaved, existing }: { onClose: (
         <Field label="Main muscle"><select className="field capitalize" value={f.primary} onChange={(e) => set({ ...f, primary: e.target.value as Muscle })}>{MUSCLES.map((m) => <option key={m}>{m}</option>)}</select></Field>
         <Field label="Equipment"><select className="field capitalize" value={f.equipment} onChange={(e) => set({ ...f, equipment: e.target.value as Exercise["equipment"] })}>{EQUIPMENT.map((m) => <option key={m}>{m}</option>)}</select></Field>
         <div><p className="mb-1 text-sm font-bold text-dim">How do you count it?</p><Segments label="Counting" value={f.tracking} onChange={(tracking) => set({ ...f, tracking })} options={[{ id: "weight", name: "Weight + reps" }, { id: "reps", name: "Reps" }, { id: "time", name: "Seconds" }]} /></div>
-      </> : <Field label="Body area"><select className="field capitalize" value={f.area} onChange={(e) => { const area = e.target.value as (typeof areas)[number]; set({ ...f, area, primary: area }); }}>{areas.map((m) => <option key={m}>{m}</option>)}</select></Field>}
+      </> : <Field label="Body area"><select className="field capitalize" value={f.area} onChange={(e) => { const area = e.target.value as (typeof MOBILITY_AREAS)[number]; set({ ...f, area, primary: area === "wrists" ? "forearms" : area }); }}>{MOBILITY_AREAS.map((m) => <option key={m}>{m}</option>)}</select></Field>}
       <Field label="Instructions (optional, one step per line)"><textarea className="field" rows={3} value={f.instructions.join("\n")} onChange={(e) => set({ ...f, instructions: e.target.value.split("\n") })} /></Field>
       <Btn className="w-full" disabled={!f.name.trim()} onClick={() => void save()}>Save exercise</Btn>
     </>

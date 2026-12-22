@@ -1,5 +1,5 @@
 /** The maths behind workouts. No screens and no database here, so it is easy to test. */
-import type { PlannedExercise, Program, ProgramDay, Session, SessionExercise, SetEntry, Template, Exercise } from "@/types/schema";
+import type { PlannedExercise, Program, ProgramDay, Session, SessionExercise, SetEntry, Template, Exercise, QuestRef } from "@/types/schema";
 import { addDays, daysBetween, weekday, weekStart } from "@/utils/dates";
 import { sum, uid } from "@/utils/misc";
 
@@ -88,15 +88,16 @@ export function allRecords(sessions: Session[]): Map<string, PersonalRecord[]> {
 }
 
 export function buildSession(opts: {
-  template?: Template; name?: string; exercises: Map<string, Exercise>; date: string; now: number;
-  program?: Program; week?: number;
+  template?: Template; name?: string; planned?: PlannedExercise[]; exercises: Map<string, Exercise>; date: string; now: number;
+  program?: Program; week?: number; quest?: QuestRef;
 }): Session {
   const { template, exercises } = opts;
   return {
     id: uid(), name: template?.name ?? opts.name ?? "Quick workout", status: "active", date: opts.date, startedAt: opts.now,
     ...(template ? { templateId: template.id } : {}),
     ...(opts.program ? { programId: opts.program.id, programWeek: opts.week } : {}),
-    exercises: (template?.exercises ?? []).flatMap((p) => {
+    ...(opts.quest ? { quest: opts.quest } : {}),
+    exercises: (template?.exercises ?? opts.planned ?? []).flatMap((p) => {
       const ex = exercises.get(p.exerciseId);
       return ex ? [toSessionExercise(p, ex)] : [];
     }),

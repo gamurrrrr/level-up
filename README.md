@@ -22,7 +22,7 @@ All plans are in `features/quests/plans.ts`, written as plain lists. To add a qu
 
 ### Exercise videos
 
-`features/workouts/videos.ts` links exercises to a real YouTube video and names the channel that made it. We only link to YouTube: no video or GIF is copied, because the app is public and the videos belong to their creators. Exercises without a checked video get a YouTube search button instead. You can save your own link on any exercise, and it always wins.
+`features/workouts/videos.ts` links exercises to a real YouTube video and names the channel that made it. We only link to YouTube: no video or GIF is copied, because the app is public and the videos belong to their creators. Your own added exercises get a YouTube search button instead. You can save your own link on any exercise, and it always wins.
 
 ### Goals, meals and the weekly reset
 

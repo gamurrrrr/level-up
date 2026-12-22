@@ -3,12 +3,13 @@
  * A rule returns what it noticed plus the exact numbers behind it, or nothing at all when there is not enough data.
  * This file knows nothing about screens, and it never changes a workout or program.
  */
-import type { Insight, MobilitySession, Program, Session } from "@/types/schema";
+import type { Insight, Metric, MobilitySession, Program, Session } from "@/types/schema";
 import { addDays, daysBetween, shortDay, weekStart } from "@/utils/dates";
 import { mean, num, plural, showVolume, showWeight, sum, type Unit } from "@/utils/misc";
+import { droppingFast, latestWeight, weightTrend } from "../goals/logic";
 import { exerciseHistory, findRecords, programWeek, sessionVolume, type HistoryPoint } from "../workouts/logic";
 
-export interface CoachData { sessions: Session[]; programs: Program[]; mobility: MobilitySession[]; today: string; now: number; unit: Unit; stallWeeks: number }
+export interface CoachData { sessions: Session[]; programs: Program[]; mobility: MobilitySession[]; today: string; now: number; unit: Unit; stallWeeks: number; metrics?: Metric[] }
 export type Finding = Omit<Insight, "status" | "createdAt">;
 
 const setsText = (h: HistoryPoint, unit: Unit) =>
@@ -17,7 +18,8 @@ const inWindow = (sessions: Session[], from: string, to: string) => sessions.fil
 
 export function analyse(data: CoachData): Finding[] {
   const sessions = data.sessions.filter((s) => s.status === "done" && s.date <= data.today).sort((a, b) => a.startedAt - b.startedAt);
-  if (!sessions.length) return [];
+  const care = fastDrop(data);
+  if (!sessions.length) return care ? [care] : [];
   const d = { ...data, sessions };
   const names = new Map<string, string>();
   for (const s of sessions) for (const e of s.exercises) names.set(e.exerciseId, e.name);
@@ -29,8 +31,22 @@ export function analyse(data: CoachData): Finding[] {
     out.push(progress);
     if (!progress) out.push(plateau(id, name, history, d));
   }
-  out.push(records(d), lighterWeek(d), blockReview(d), volumeChange(d), bestWeek(d), frequencyChange(d), manyDaysInARow(d), shortSessions(d));
+  out.push(care, records(d), lighterWeek(d), blockReview(d), volumeChange(d), bestWeek(d), frequencyChange(d), manyDaysInARow(d), shortSessions(d));
   return out.filter((x): x is Finding => x !== null).sort((a, b) => b.priority - a.priority);
+}
+
+/** Weight going down faster than about 1% a week, from your own weigh-ins. Shown whatever the goal is. */
+function fastDrop({ metrics = [], today, unit }: CoachData): Finding | null {
+  const trend = weightTrend(metrics, today), kg = latestWeight(metrics);
+  if (!droppingFast(trend, kg)) return null;
+  return {
+    id: `fastdrop:${weekStart(today)}`, rule: "fastdrop", kind: "recommendation", mood: "care", priority: 95,
+    title: "A little check-in",
+    message: "Your weight has been going down quite fast. Eating a bit more will help you feel good and keep your strength. If you're not trying to lose weight, please talk to a doctor.",
+    why: "Losing about 1 to 2 pounds (0.5 to 1 kg) a week at most is the usual guidance, and less if you're smaller. Going faster can cost muscle and energy.",
+    evidence: [{ label: "Change over the last 4 weeks", value: `about ${showWeight(Math.round(-trend! * 10) / 10, unit)} down a week` }, { label: "Latest weigh-in", value: showWeight(Math.round(kg! * 10) / 10, unit) }],
+    link: "/goal", linkLabel: "Look at my goal", acceptLabel: "Okay, thanks",
+  };
 }
 
 /** All planned sets at the top of the rep range, at the same weight, two sessions running. */

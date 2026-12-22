@@ -30,6 +30,9 @@ import { PlayerPage } from "@/features/mobility/PlayerPage";
 import { QuestPage } from "@/features/quests/QuestPage";
 import { QuestPlayPage } from "@/features/quests/QuestPlayPage";
 import { NewQuestPage } from "@/features/quests/NewQuestPage";
+import { GoalPage } from "@/features/goals/GoalPage";
+import { IdeasPage } from "@/features/meals/Ideas";
+import { ResetPage } from "@/features/reset/ResetPage";
 import { SelfCarePage } from "@/features/selfcare/SelfCarePage";
 import { UpdateBanner } from "./UpdateBanner";
 
@@ -70,6 +73,7 @@ function Shell() {
             <Route path="/nutrition" element={<NutritionPage />} />
             <Route path="/nutrition/add" element={<AddFoodPage />} />
             <Route path="/nutrition/scan" element={<ScanPage />} />
+            <Route path="/nutrition/ideas" element={<IdeasPage />} />
             <Route path="/nutrition/:tab" element={<NutritionPage />} />
             <Route path="/mobility" element={<MobilityPage />} />
             <Route path="/mobility/routine/:id" element={<RoutinePage />} />
@@ -82,6 +86,8 @@ function Shell() {
             <Route path="/selfcare/:tab" element={<SelfCarePage />} />
             <Route path="/progress" element={<ProgressPage />} />
             <Route path="/progress/:tab" element={<ProgressPage />} />
+            <Route path="/goal" element={<GoalPage />} />
+            <Route path="/reset" element={<ResetPage />} />
             <Route path="/coach" element={<CoachPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />

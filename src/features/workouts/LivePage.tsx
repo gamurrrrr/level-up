@@ -2,7 +2,7 @@
 import { memo, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
-import { ArrowDown, ArrowUp, Check, ChevronDown, Info, MoreHorizontal, Plus, Repeat2, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronDown, Info, MoreHorizontal, Play, Plus, Repeat2, Trash2 } from "lucide-react";
 import { db } from "@/database/db";
 import type { Exercise, Session, SessionExercise, SetEntry } from "@/types/schema";
 import { useActiveSession, useDoneSessions, useExercises, useNow, useSettings } from "@/hooks/data";
@@ -19,6 +19,7 @@ import { discardSession, editSession, editSessionExercise, finishSession } from 
 import { blankSet, defaultPlan, exerciseHistory, repRange, toSessionExercise, workSets, type HistoryPoint } from "./logic";
 import { ExercisePicker } from "./ExercisePicker";
 import { RestTimer } from "./RestTimer";
+import { videoFor } from "./videos";
 
 const setText = (s: SetEntry, tracking: string, unit: Unit) => (tracking === "time" ? `${s.reps}s` : tracking === "weight" && s.weight !== null ? `${fromKg(s.weight, unit)} × ${s.reps}` : `${s.reps} reps`);
 
@@ -203,14 +204,26 @@ const LiveExercise = memo(function LiveExercise({ sid, e, i, count, ex, last, op
 /** Demonstration, instructions and common mistakes. Falls back gently when there is no animation. */
 export function HowTo({ ex }: { ex: Exercise }) {
   const extra = useLiveQuery(async () => (await db.exerciseExtras.get(ex.id)) ?? null, [ex.id]);
-  const video = safeUrl(extra?.videoUrl);
   return (
     <div className="space-y-4">
       {ex.demo ? <div className="overflow-hidden rounded-2xl border-2 border-line bg-[#171120]"><DemoCanvas demo={ex.demo} name={ex.name} className="mx-auto w-full max-w-80" /></div> : <p className="rounded-2xl border-2 border-dashed border-line p-6 text-center text-dim">No animation for this one yet.</p>}
       {ex.instructions.length > 0 && <div><h3 className="mb-2 text-lg">How to do it</h3><ol className="space-y-2">{ex.instructions.map((t, n) => <li key={n} className="flex gap-3"><span className="flex size-6 flex-none items-center justify-center rounded bg-main font-pixel text-night">{n + 1}</span><span>{t}</span></li>)}</ol></div>}
       {ex.mistakes.length > 0 && <div><h3 className="mb-2 text-lg">Watch out for</h3><ul className="list-disc space-y-1 pl-5 text-dim">{ex.mistakes.map((t) => <li key={t}>{t}</li>)}</ul></div>}
-      <a className="btn btn-soft w-full" href={video ?? `https://www.youtube.com/results?search_query=${encodeURIComponent(`${ex.name} how to form`)}`} target="_blank" rel="noopener noreferrer">{video ? "Open my saved video" : "Search for a video on YouTube"}</a>
+      <WatchVideo ex={ex} mine={safeUrl(extra?.videoUrl)} />
       <p className="text-sm text-dim">The animation shows the general movement. Stop if something hurts.</p>
+    </div>
+  );
+}
+
+/** Your own saved link comes first, then our looked-up video with its creator's name, then a search. */
+function WatchVideo({ ex, mine }: { ex: Exercise; mine: string | null }) {
+  const found = videoFor(ex.id);
+  const search = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${ex.name} how to form`)}`;
+  const main = mine ?? found?.url ?? search;
+  return (
+    <div className="space-y-2">
+      <a className="btn btn-soft w-full" href={main} target="_blank" rel="noopener noreferrer"><Play size={18} />{mine ? "Open my saved video" : found ? "Watch on YouTube" : "Search for a video on YouTube"}</a>
+      {!mine && found && <p className="text-sm text-dim">“{found.title}” by <b className="text-ink">{found.creator}</b>. Opens YouTube. <a className="underline" href={search} target="_blank" rel="noopener noreferrer">Find a different one</a></p>}
     </div>
   );
 }

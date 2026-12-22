@@ -30,8 +30,8 @@ export function mergeInsights(found: Finding[], saved: Insight[], now: number): 
 export async function refreshInsights(now = Date.now()): Promise<void> {
   const s = await getSettings();
   if (!s.coach.enabled) return;
-  const [sessions, programs, mobility] = await Promise.all([db.sessions.where("status").equals("done").toArray(), db.programs.toArray(), db.mobilitySessions.toArray()]);
-  const found = analyse({ sessions, programs, mobility, today: toDay(now), now, unit: s.unit, stallWeeks: s.coach.stallWeeks });
+  const [sessions, programs, mobility, metrics] = await Promise.all([db.sessions.where("status").equals("done").toArray(), db.programs.toArray(), db.mobilitySessions.toArray(), db.metrics.where("date").aboveOrEqual(addDays(toDay(now), -60)).toArray()]);
+  const found = analyse({ sessions, programs, mobility, metrics, today: toDay(now), now, unit: s.unit, stallWeeks: s.coach.stallWeeks });
   await db.transaction("rw", db.insights, async () => {
     const { put, remove } = mergeInsights(found, await db.insights.toArray(), now);
     if (remove.length) await db.insights.bulkDelete(remove);

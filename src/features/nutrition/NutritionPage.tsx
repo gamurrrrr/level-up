@@ -15,16 +15,19 @@ import { logItems, MEAL_LABEL } from "./actions";
 import { Facts, FoodForm, kcalText, newFood, NutrientInputs, RecipeForm } from "./FoodForms";
 import { FoodRow } from "./FoodSearch";
 import { Groceries } from "./Groceries";
+import { GoalRow } from "../goals/GoalRow";
+import { MealPlan } from "../meals/MealPlan";
+import { Shopping } from "../meals/Shopping";
 
-type Tab = "diary" | "foods" | "groceries";
+type Tab = "diary" | "plan" | "shopping" | "groceries" | "foods";
 export function NutritionPage() {
   const tab = (useParams().tab ?? "diary") as Tab;
   const nav = useNavigate();
   return (
     <div className="space-y-4">
       <PageHead title="Nutrition" />
-      <Segments label="Nutrition sections" value={tab} onChange={(t) => nav(t === "diary" ? "/nutrition" : `/nutrition/${t}`, { replace: true })} options={[{ id: "diary", name: "Diary" }, { id: "foods", name: "My foods" }, { id: "groceries", name: "Groceries" }]} />
-      {tab === "foods" ? <MyFoods /> : tab === "groceries" ? <Groceries /> : <Diary />}
+      <Segments label="Nutrition sections" value={tab} onChange={(t) => nav(t === "diary" ? "/nutrition" : `/nutrition/${t}`, { replace: true })} options={[{ id: "diary", name: "Diary" }, { id: "plan", name: "Meal plan" }, { id: "shopping", name: "Shopping" }, { id: "groceries", name: "Groceries" }, { id: "foods", name: "My foods" }]} />
+      {tab === "plan" ? <MealPlan /> : tab === "shopping" ? <Shopping /> : tab === "foods" ? <MyFoods /> : tab === "groceries" ? <Groceries /> : <Diary />}
     </div>
   );
 }
@@ -47,8 +50,9 @@ function Diary() {
         {targets.kcal && <div className="mt-2"><Bar label="Calories" value={t.sum.kcal} max={targets.kcal} blocks={22} /></div>}
         <div className="mt-4 grid grid-cols-2 gap-x-5 gap-y-3">{(["protein", "carbs", "fat", "fibre"] as const).map((k) => <div key={k}><p className="mb-1 flex justify-between text-sm"><b>{NUTRIENT_LABEL[k]}</b><span className="tabular-nums">{num(t.sum[k])}{targets[k] ? <span className="text-dim"> / {num(targets[k]!)}</span> : ""} g</span></p>{targets[k] ? <Bar label={NUTRIENT_LABEL[k]} value={t.sum[k]} max={targets[k]!} blocks={12} color={COLOR[k]} /> : null}</div>)}</div>
         {missing.length > 0 && <p className="mt-3 text-xs text-dim">Some foods don't list {missing.map((k) => NUTRIENT_LABEL[k].toLowerCase()).join(", ")}, so the real total is higher.</p>}
-        {!targets.kcal && !targets.protein && <LinkBtn to="/settings" look="ghost" className="mt-1 -ml-2.5 text-sm">Set daily targets</LinkBtn>}
+        {!targets.kcal && !targets.protein && <LinkBtn to="/goal" look="ghost" className="mt-1 -ml-2.5 text-sm">Set a goal and daily targets</LinkBtn>}
       </Card>
+      <GoalRow />
       {MEALS.map((m) => <MealCard key={m} meal={m} date={date} items={items.filter((i) => i.meal === m)} onEdit={setEdit} />)}
       <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit?.name ?? ""}>{edit && <EntryForm key={edit.id} entry={edit} onClose={() => setEdit(null)} />}</Sheet>
     </>
@@ -62,7 +66,7 @@ function MealCard({ meal, date, items, onEdit }: { meal: MealName; date: string;
   return (
     <Card>
       <CardHead title={MEAL_LABEL[meal]} right={<>{items.length > 0 && <span className="text-sm text-dim">{num(totals(items).sum.kcal)} kcal</span>}<LinkBtn to={`/nutrition/add?date=${date}&meal=${meal}`} look="soft" className="size-11 px-0"><Plus size={20} aria-label={`Add to ${meal}`} /></LinkBtn></>} />
-      <List>{items.map((i) => { const n = scale(pickNutrients(i), i.qty); return <Row key={i.id} onClick={() => onEdit(i)} title={i.name} sub={<>{num(i.qty, 2)} x {i.servingLabel}{i.brand ? `, ${i.brand}` : ""}{i.estimated && <span className="ml-1.5 rounded bg-raised px-1.5 text-xs text-peach">estimate</span>}</>} right={<span className="flex-none text-right text-sm"><b>{n.kcal === null ? "?" : num(n.kcal)}</b> <span className="text-dim">kcal</span><span className="block text-xs text-dim">{n.protein === null ? "?" : num(n.protein)} g protein</span></span>} />; })}</List>
+      <List>{items.map((i) => { const n = scale(pickNutrients(i), i.qty); return <Row key={i.id} onClick={() => onEdit(i)} title={i.name} sub={<>{i.servingGrams && (i.qty * 4) % 1 ? `${num(i.qty * i.servingGrams)} g` : `${num(i.qty, 2)} x ${i.servingLabel}`}{i.brand ? `, ${i.brand}` : ""}{i.estimated && <span className="ml-1.5 rounded bg-raised px-1.5 text-xs text-peach">estimate</span>}</>} right={<span className="flex-none text-right text-sm"><b>{n.kcal === null ? "?" : num(n.kcal)}</b> <span className="text-dim">kcal</span><span className="block text-xs text-dim">{n.protein === null ? "?" : num(n.protein)} g protein</span></span>} />; })}</List>
       <div className="flex flex-wrap gap-x-2">
         {!items.length && !!before?.length && <Btn look="ghost" className="-ml-2.5 text-sm" onClick={() => void logItems(before.map(strip), date, meal)}><Copy size={15} /> Copy from the day before</Btn>}
         {items.length > 1 && <Btn look="ghost" className="-ml-2.5 text-sm" onClick={() => setNaming(`My ${MEAL_LABEL[meal].toLowerCase()}`)}><Heart size={15} /> Save as a meal</Btn>}

@@ -128,8 +128,25 @@ export const grocery = z.object({
   purchaseDate: day.optional(), quantity: z.string().optional(), regular: z.boolean(),
   foodId: id.optional(), servingLabel: z.string().optional(), servingGrams: amount.optional(), nutrition: nutrients.optional(),
   origin: z.enum(["manual", "csv", "receipt", "barcode"]), createdAt: time,
+  used: z.boolean().optional(), // true once it has run out, so meal ideas stop counting on it
 });
 export type Grocery = z.infer<typeof grocery>;
+
+/** One meal you mean to eat on a day. It is only a plan: nothing reaches the food diary until you tap "I ate this". */
+export const plannedMeal = z.object({
+  id, date: day, meal: mealName, name: z.string().min(1).max(200), ideaId: id.optional(),
+  items: z.array(diaryEntry.omit({ id: true, date: true, meal: true, createdAt: true })), eatenAt: time.optional(), createdAt: time,
+});
+export type PlannedMeal = z.infer<typeof plannedMeal>;
+/** Something on the shopping list: added by hand, or an item from the meal plan that you ticked or hid. */
+export const shopItem = z.object({ id, name: z.string().min(1).max(200), category: z.string(), week: day.optional(), foodId: id.optional(), state: z.enum(["todo", "bought", "skip"]), createdAt: time });
+export type ShopItem = z.infer<typeof shopItem>;
+/** A weekly reset. The id is the Monday of the week it plans. */
+export const weekReset = z.object({
+  id: day, date: day, good: text.optional(), hard: text.optional(), energy: z.number().int().min(1).max(5).optional(),
+  goals: z.array(z.object({ id, text: z.string().min(1).max(200), done: z.boolean() })).max(5), createdAt: time,
+});
+export type WeekReset = z.infer<typeof weekReset>;
 
 export const water = z.object({ id, date: day, ml: amount, createdAt: time });
 export type Water = z.infer<typeof water>;
@@ -213,14 +230,27 @@ export type AchievementRow = z.infer<typeof achievement>;
 export const challenge = z.object({ id, kind: z.string(), startDate: day, endDate: day, goal: z.number(), status: z.enum(["active", "ended"]) });
 export type Challenge = z.infer<typeof challenge>;
 
-export const DASH_CARDS = ["workout", "quests", "nutrition", "water", "steps", "habits", "mobility", "skincare", "streak", "week", "upcoming"] as const;
+export const DASH_CARDS = ["workout", "quests", "nutrition", "water", "steps", "habits", "mobility", "skincare", "streak", "week", "upcoming", "reset", "meals"] as const;
 export type DashCard = (typeof DASH_CARDS)[number];
+
+export const GOALS = ["lose", "maintain", "muscle"] as const;
+export const goalKind = z.enum(GOALS);
+export type GoalKind = z.infer<typeof goalKind>;
+export const AVOID = ["meat", "fish", "dairy", "egg", "gluten", "nuts", "soy"] as const;
+export const avoidTag = z.enum(AVOID);
+export type AvoidTag = z.infer<typeof avoidTag>;
+/** Only used to work out optional daily numbers. Never leaves the phone. */
+export const body = z.object({ heightCm: amount.nullable(), age: amount.nullable(), formula: z.enum(["female", "male", "middle"]), activity: z.enum(["low", "light", "medium", "high"]), skipNumbers: z.boolean() });
+export type Body = z.infer<typeof body>;
 
 export const settings = z.object({
   id: z.literal("app"),
   unit: z.enum(["kg", "lb"]).default("lb"),
   targets: z.object({ kcal: amount.nullable(), protein: amount.nullable(), carbs: amount.nullable(), fat: amount.nullable(), fibre: amount.nullable(), waterMl: amount, steps: amount })
     .default({ kcal: null, protein: null, carbs: null, fat: null, fibre: null, waterMl: 2000, steps: 8000 }),
+  goal: goalKind.nullable().default(null),
+  body: body.default({ heightCm: null, age: null, formula: "female", activity: "light", skipNumbers: false }),
+  avoid: z.array(avoidTag).default([]),
   cards: z.array(z.object({ id: z.enum(DASH_CARDS), on: z.boolean() })).default(DASH_CARDS.map((c) => ({ id: c, on: true }))),
   gamification: z.boolean().default(true),
   theme: z.string().default("lilac"),

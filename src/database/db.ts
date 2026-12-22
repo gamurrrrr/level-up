@@ -1,7 +1,7 @@
 /**
  * The database. Dexie is a friendly wrapper around IndexedDB, the storage built into Safari.
  * Everything stays on this device.
- * To change the shape later: add `this.version(3).stores({...}).upgrade(...)`. Never edit an older version.
+ * To change the shape later: add `this.version(4).stores({...}).upgrade(...)`. Never edit an older version.
  */
 import Dexie, { type Table } from "dexie";
 import type * as S from "@/types/schema";
@@ -34,6 +34,9 @@ export class LevelUpDB extends Dexie {
   questRuns!: Table<S.QuestRun, string>;
   questChecks!: Table<S.QuestCheck, string>;
   questPlans!: Table<S.QuestPlan, string>;
+  plannedMeals!: Table<S.PlannedMeal, string>;
+  shopItems!: Table<S.ShopItem, string>;
+  weekResets!: Table<S.WeekReset, string>;
   settings!: Table<S.Settings, string>;
 
   constructor(name = "level-up", options?: ConstructorParameters<typeof Dexie>[1]) {
@@ -66,6 +69,8 @@ export class LevelUpDB extends Dexie {
     });
     // Version 2 adds Side Quests. Everything from version 1 stays exactly as it was.
     this.version(2).stores({ questRuns: "id, status, questId", questChecks: "id, runId", questPlans: "id" });
+    // Version 3 adds the meal plan, the shopping list and weekly resets.
+    this.version(3).stores({ plannedMeals: "id, date", shopItems: "id, week", weekResets: "id" });
   }
 }
 

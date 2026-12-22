@@ -10,6 +10,7 @@ import { Icon } from "@/pixel/Px";
 import { DAY_NAMES, DAY_SHORT, niceDay, clock, fromDay } from "@/utils/dates";
 import { cx, plural, showVolume, uid } from "@/utils/misc";
 import { CoachSpot } from "../coach/CoachBox";
+import { GoalRow } from "../goals/GoalRow";
 import { QuestsList } from "../quests/QuestsList";
 import { EXAMPLES, addExample, startSession } from "./actions";
 import { programWeek, sessionSets, sessionVolume, trainingDays, weekPlan } from "./logic";
@@ -49,6 +50,7 @@ function Plan() {
         <Card><Empty icon="calendar" title={others.length ? "No program running" : "Let's set up your training"} action={<Btn onClick={() => setAdding(true)}><Plus size={18} /> New program</Btn>}>{others.length ? "Open one below to start it, or make a new one." : "A program says which workout to do on which day. Start from an example or build your own."}</Empty></Card>
       )}
       <CoachSpot />
+      <GoalRow />
       {others.length > 0 && <Card><CardHead icon="book" title="Other programs" /><List>{others.map((p) => <Row key={p.id} to={`/workouts/program/${p.id}`} title={p.name} sub={`${{ draft: "Not started", paused: "Paused", finished: "Finished", active: "" }[p.status]}, ${plural(p.weeks, "week")}`} />)}</List></Card>}
       {(program || others.length > 0) && <Btn look="soft" className="w-full" onClick={() => setAdding(true)}><Plus size={18} /> New program</Btn>}
       <Sheet open={adding} onClose={() => setAdding(false)} title="New program">

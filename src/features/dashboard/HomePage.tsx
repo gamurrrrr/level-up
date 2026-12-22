@@ -20,11 +20,15 @@ import { MetricSheet } from "../MetricSheet";
 import { useQuests } from "../quests/data";
 import { dueToday } from "../quests/logic";
 import { HabitRow } from "../selfcare/HabitRow";
+import { GoalList } from "../reset/ResetPage";
+import { resetDue, resetWeek } from "../reset/logic";
+import { atePlanned } from "../meals/actions";
+import { MEAL_LABEL } from "../nutrition/actions";
 import { needsInstall } from "@/hooks/install";
 import { PREVIEW } from "@/utils/preview";
 import { backupNow } from "@/database/backup";
 
-const CARD_NAME: Record<DashCard, string> = { workout: "Today's workout", quests: "Side Quests", nutrition: "Calories and macros", water: "Water", steps: "Steps", habits: "Habits", mobility: "Mobility", skincare: "Skincare", streak: "Streak", week: "This week", upcoming: "Coming up" };
+const CARD_NAME: Record<DashCard, string> = { workout: "Today's workout", quests: "Side Quests", nutrition: "Calories and macros", water: "Water", steps: "Steps", habits: "Habits", mobility: "Mobility", skincare: "Skincare", streak: "Streak", week: "This week", upcoming: "Coming up", reset: "Weekly reset and goals", meals: "Planned meals" };
 
 export function HomePage() {
   const settings = useSettings();
@@ -36,7 +40,7 @@ export function HomePage() {
   const hello = hour < 5 ? "Still up?" : hour < 12 ? "Good morning!" : hour < 18 ? "Good afternoon!" : "Good evening!";
   const cards: Record<DashCard, ReactNode> = {
     workout: <WorkoutCard />, quests: <QuestCard />, nutrition: <FoodCard />, water: <WaterCard onAdd={() => setQuick("water")} />, steps: <StepsCard onLog={() => setMetric("steps")} />, habits: <HabitsCard />,
-    mobility: <MobilityCard />, skincare: <SkinCard />, streak: settings.gamification ? <StreakCard /> : null, week: <WeekCard />, upcoming: <UpcomingCard />,
+    mobility: <MobilityCard />, skincare: <SkinCard />, streak: settings.gamification ? <StreakCard /> : null, week: <WeekCard />, upcoming: <UpcomingCard />, reset: <ResetCard />, meals: <MealsCard />,
   };
   return (
     <div className="space-y-4">
@@ -101,6 +105,25 @@ function WorkoutCard() {
         : <><p className="text-sm text-dim">{program ? "Nothing planned for today." : "You have no program yet."}</p><LinkBtn to="/workouts" look="soft" className="mt-3 w-full">{program ? "Open my plan" : "Set up a program"}</LinkBtn></>}
     </Card>
   );
+}
+/** Invites you to the reset on Sunday and Monday. The rest of the week it shows your small goals. */
+function ResetCard() {
+  const today = useToday();
+  const data = useLiveQuery(async () => ({ now: (await db.weekResets.get(weekStart(today))) ?? null, planned: !!(await db.weekResets.get(resetWeek(today))) }), [today]);
+  if (!data) return null;
+  const invite = resetDue(today) && !data.planned, goals = data.now?.goals.length ? data.now : null;
+  if (!invite && !goals) return null;
+  return (
+    <Card><CardHead icon="star" title={goals ? "This week's goals" : "Weekly reset"} right={goals && <span className="chip">{goals.goals.filter((g) => g.done).length}/{goals.goals.length}</span>} />
+      {goals && <GoalList reset={goals} />}
+      {invite && <Row className="py-0" to="/reset" title={goals ? "Plan next week with Pip" : "Look back and plan the week"} sub="Takes about 3 minutes" />}</Card>
+  );
+}
+function MealsCard() {
+  const today = useToday();
+  const meals = useLiveQuery(async () => (await db.plannedMeals.where("date").equals(today).toArray()).filter((m) => !m.eatenAt), [today]);
+  if (!meals?.length) return null;
+  return <Card><CardHead icon="bag" title="Planned to eat" right={<LinkBtn to="/nutrition/plan" look="ghost" className="-my-2 text-sm">See plan</LinkBtn>} /><List>{meals.map((m) => <Row key={m.id} title={m.name} sub={MEAL_LABEL[m.meal]} right={<Btn look="soft" className="min-h-11 px-3 text-sm" aria-label={`I ate ${m.name}`} onClick={() => void atePlanned(m)}>I ate this</Btn>} />)}</List></Card>;
 }
 function QuestCard() {
   const today = useToday();

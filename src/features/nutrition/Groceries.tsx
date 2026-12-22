@@ -5,7 +5,7 @@ import { Camera, FileUp, Plus, Star } from "lucide-react";
 import { db } from "@/database/db";
 import type { Food, Grocery } from "@/types/schema";
 import { useToday } from "@/hooks/data";
-import { Btn, Card, CardHead, Empty, Field, IconBtn, List, Note, Row, Sheet, Toggle } from "@/components/ui";
+import { Btn, Card, CardHead, Empty, Field, IconBtn, LinkBtn, List, Note, Row, Sheet, Toggle } from "@/components/ui";
 import { aiStatus, askAi, shrink } from "@/services/ai/client";
 import { GROCERY_CATEGORIES, guessCategory, importCsv, importLines, type ImportedItem } from "@/services/walmart/importList";
 import { pickNutrients } from "@/services/nutrition/logic";
@@ -27,9 +27,10 @@ export function Groceries() {
   return (
     <>
       <div className="grid grid-cols-2 gap-2"><Btn onClick={add}><Plus size={18} /> Add item</Btn><Btn look="soft" onClick={() => setImporting(true)}><FileUp size={18} /> Import a list</Btn></div>
-      <Note>Buying something does not count as eating it. Groceries only make your own products quicker to find when you log food.</Note>
+      {list.length > 0 && <LinkBtn to="/nutrition/ideas" look="soft" className="w-full">What can I make with these?</LinkBtn>}
+      <Note>Buying something does not count as eating it. Groceries help with meal ideas and your shopping list, and make your own products quicker to log. When something runs out, open it and switch off "I have this at home".</Note>
       {!list.length && <Card><Empty icon="bag" title="No groceries yet">Add things you buy often, or import a shopping list or receipt.</Empty></Card>}
-      {cats.map((c) => <Card key={c}><CardHead title={c} /><List>{list.filter((g) => g.category === c).map((g) => <div key={g.id} className="flex items-center"><Row className="flex-1" title={g.name} right={<span />} onClick={() => setForm({ g, isNew: false })} sub={[g.brand, g.quantity && `Qty ${g.quantity}`, g.purchaseDate && `Bought ${midDay(g.purchaseDate)}`, g.nutrition ? "Nutrition saved" : "No nutrition yet"].filter(Boolean).join(", ")} /><IconBtn label={g.regular ? `${g.name}: bought often` : `Mark ${g.name} as bought often`} aria-pressed={g.regular} onClick={() => void db.groceries.update(g.id, { regular: !g.regular })}><Star size={20} className={cx(g.regular && "fill-sun text-sun")} /></IconBtn></div>)}</List></Card>)}
+      {cats.map((c) => <Card key={c}><CardHead title={c} /><List>{list.filter((g) => g.category === c).map((g) => <div key={g.id} className="flex items-center"><Row className="flex-1" title={g.name} right={<span />} onClick={() => setForm({ g, isNew: false })} sub={[g.brand, g.quantity && `Qty ${g.quantity}`, g.purchaseDate && `Bought ${midDay(g.purchaseDate)}`, g.used && "Used up", g.nutrition ? "Nutrition saved" : "No nutrition yet"].filter(Boolean).join(", ")} /><IconBtn label={g.regular ? `${g.name}: bought often` : `Mark ${g.name} as bought often`} aria-pressed={g.regular} onClick={() => void db.groceries.update(g.id, { regular: !g.regular })}><Star size={20} className={cx(g.regular && "fill-sun text-sun")} /></IconBtn></div>)}</List></Card>)}
       <Sheet open={!!form} onClose={() => setForm(null)} title={form?.isNew ? "Add grocery" : "Edit grocery"}>{form && <GroceryForm key={form.g.id} {...form} onClose={() => setForm(null)} />}</Sheet>
       <Sheet open={importing} onClose={() => setImporting(false)} title="Import groceries">{importing && <Import onClose={() => setImporting(false)} />}</Sheet>
     </>
@@ -44,6 +45,7 @@ function GroceryForm({ g: first, isNew, onClose }: { g: Grocery; isNew: boolean;
       <Field label="Product"><input className="field" value={g.name} onChange={(e) => set({ ...g, name: e.target.value, ...(isNew && g.category === guessCategory(g.name) ? { category: guessCategory(e.target.value) } : {}) })} /></Field>
       <div className="grid grid-cols-2 gap-3"><Field label="Brand (optional)"><input className="field" value={g.brand ?? ""} onChange={(e) => set({ ...g, brand: e.target.value || undefined })} /></Field><Field label="Quantity"><input className="field" value={g.quantity ?? ""} placeholder="2 or 500 g" onChange={(e) => set({ ...g, quantity: e.target.value || undefined })} /></Field>
         <Field label="Category"><select className="field" value={g.category} onChange={(e) => set({ ...g, category: e.target.value })}>{[...new Set([...GROCERY_CATEGORIES, g.category])].map((c) => <option key={c}>{c}</option>)}</select></Field><Field label="Bought on"><input type="date" className="field" value={g.purchaseDate ?? ""} onChange={(e) => set({ ...g, purchaseDate: e.target.value || undefined })} /></Field></div>
+      <Toggle label="I have this at home" hint="Meal ideas and the shopping list use this" on={!g.used} onChange={(home) => set({ ...g, used: home ? undefined : true })} />
       <Toggle label="I buy this often" on={g.regular} onChange={(regular) => set({ ...g, regular })} />
       {g.nutrition ? <div><p className="mb-1 text-sm font-bold text-dim">Per {g.servingLabel}</p><Facts n={g.nutrition} /><Btn look="ghost" className="text-sm" onClick={() => set({ ...g, nutrition: undefined, foodId: undefined, servingLabel: undefined, servingGrams: undefined })}>Remove nutrition</Btn></div> : <div className="grid grid-cols-2 gap-2"><Btn look="soft" className="text-sm" onClick={() => setLinking("search")}>Find nutrition</Btn><Btn look="soft" className="text-sm" onClick={() => setLinking("label")}>Copy from label</Btn></div>}
       <Btn className="w-full" disabled={!g.name.trim()} onClick={() => { void db.groceries.put({ ...g, name: g.name.trim() }); onClose(); }}>Save</Btn>

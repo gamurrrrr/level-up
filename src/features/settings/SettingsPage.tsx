@@ -6,6 +6,8 @@ import { backupNow, checkBackup, eraseEverything, FRIENDLY, restoreBackup, type 
 import { useGameData, useSettings } from "@/hooks/data";
 import { needsInstall } from "@/hooks/install";
 import { Btn, Card, CardHead, Confirm, Field, List, Note, NumInput, PageHead, Row, Segments, Sheet, Stepper, Toggle } from "@/components/ui";
+import { Icon } from "@/pixel/Px";
+import { GOAL_INFO } from "../goals/logic";
 import { levelFor, THEMES, totalXp } from "../gamification/logic";
 import { refreshInsights } from "../coach/store";
 import { niceDay, toDay, midDay } from "@/utils/dates";
@@ -48,6 +50,7 @@ function Targets({ s }: { s: Settings }) {
   const set = (k: keyof Settings["targets"], v: number | null) => void saveSettings({ targets: { ...s.targets, [k]: v } });
   return (
     <Card>
+      <Row className="mb-2 py-0" to="/goal" left={<Icon name="star" size={28} />} title={s.goal ? `My goal: ${GOAL_INFO[s.goal].name}` : "Pick a goal"} sub="Get suggestions that fit it" />
       <CardHead icon="apple" title="Daily targets" />
       <p className="mb-3 text-sm text-dim">All optional. Leave a box empty if you don't want a target. If you're unsure what suits you, a doctor or dietitian can help.</p>
       <div className="grid grid-cols-2 gap-3">

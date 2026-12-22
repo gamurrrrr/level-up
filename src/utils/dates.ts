@@ -32,6 +32,8 @@ export const niceDay = (s: string, today = toDay()): string => {
 /** The same, for the middle of a sentence: "today", but still "Sat, Dec 12". */
 export const midDay = (s: string, today = toDay()): string => niceDay(s, today).replace(/^(Today|Yesterday|Tomorrow)$/, (w) => w.toLowerCase());
 export const shortDay = (s: string): string => fromDay(s).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+/** "Dec 12", with the year added when it is not this year. */
+export const yearDay = (s: string, today = toDay()): string => (s.slice(0, 4) === today.slice(0, 4) ? shortDay(s) : fromDay(s).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }));
 export const clock = (totalSec: number): string => {
   const s = Math.max(0, Math.round(totalSec));
   const h = Math.floor(s / 3600);

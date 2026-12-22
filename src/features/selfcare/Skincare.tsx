@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { ArrowDown, ArrowUp, Check, Plus } from "lucide-react";
 import { db } from "@/database/db";
-import { PRODUCT_CATEGORIES, type Product, type Slot } from "@/types/schema";
+import { PRODUCT_CATEGORIES, type Product } from "@/types/schema";
 import { useToday } from "@/hooks/data";
 import { Btn, Card, CardHead, DayPicker, Empty, Field, IconBtn, List, Row, Sheet, Toggle } from "@/components/ui";
 import { DayNav } from "@/components/DayNav";
@@ -10,8 +10,8 @@ import { ALL_DAYS, describeDays, niceDay } from "@/utils/dates";
 import { cx, move, uid } from "@/utils/misc";
 import { toast } from "@/store/ui";
 import { productsFor } from "../gamification/logic";
+import { markProducts } from "./actions";
 
-const keyOf = (p: string, date: string, slot: Slot) => `${p}:${date}:${slot}`;
 export function Skincare() {
   const today = useToday();
   const [date, setDate] = useState(today);
@@ -30,11 +30,10 @@ export function Skincare() {
         const due = productsFor(products, date, slot);
         const isUsed = (p: Product) => uses.some((u) => u.productId === p.id && u.slot === slot);
         const n = due.filter(isUsed).length;
-        const mark = (p: Product, on: boolean) => (on ? db.productUses.put({ id: keyOf(p.id, date, slot), productId: p.id, date, slot, createdAt: Date.now() }) : db.productUses.delete(keyOf(p.id, date, slot)));
         return (
           <Card key={slot}>
-            <CardHead icon={slot === "am" ? "sun" : "moon"} title={slot === "am" ? "Morning" : "Evening"} right={due.length > 0 && (n === due.length ? <span className="chip text-mint"><Check size={14} /> Done</span> : <Btn look="ghost" className="text-sm" onClick={() => void Promise.all(due.map((p) => mark(p, true)))}>Tick all</Btn>)} />
-            {due.length ? <List>{due.map((p, i) => { const on = isUsed(p); return <button key={p.id} type="button" aria-pressed={on} onClick={() => void mark(p, !on)} className="flex min-h-14 w-full items-center gap-3 py-2 text-left"><span className="w-5 text-center font-pixel text-dim">{i + 1}</span><span className="min-w-0 flex-1"><span className={cx("block font-bold", on && "text-mint")}>{p.name}</span><span className="block text-sm text-dim">{[p.brand, p.category].filter(Boolean).join(", ")}</span>{p.instructions && <span className="block text-sm text-dim">{p.instructions}</span>}</span><span className={cx("flex size-9 flex-none items-center justify-center rounded-lg border-2", on ? "pop border-mint bg-mint text-night" : "border-line")}>{on && <Check size={20} strokeWidth={3} />}</span></button>; })}</List> : <p className="text-sm text-dim">Nothing planned.</p>}
+            <CardHead icon={slot === "am" ? "sun" : "moon"} title={slot === "am" ? "Morning" : "Evening"} right={due.length > 0 && (n === due.length ? <span className="chip text-mint"><Check size={14} /> Done</span> : <Btn look="ghost" className="text-sm" onClick={() => void markProducts(due, date, slot, true)}>Tick all</Btn>)} />
+            {due.length ? <List>{due.map((p, i) => { const on = isUsed(p); return <button key={p.id} type="button" aria-pressed={on} onClick={() => void markProducts([p], date, slot, !on)} className="flex min-h-14 w-full items-center gap-3 py-2 text-left"><span className="w-5 text-center font-pixel text-dim">{i + 1}</span><span className="min-w-0 flex-1"><span className={cx("block font-bold", on && "text-mint")}>{p.name}</span><span className="block text-sm text-dim">{[p.brand, p.category].filter(Boolean).join(", ")}</span>{p.instructions && <span className="block text-sm text-dim">{p.instructions}</span>}</span><span className={cx("flex size-9 flex-none items-center justify-center rounded-lg border-2", on ? "pop border-mint bg-mint text-night" : "border-line")}>{on && <Check size={20} strokeWidth={3} />}</span></button>; })}</List> : <p className="text-sm text-dim">Nothing planned.</p>}
           </Card>
         );
       })}

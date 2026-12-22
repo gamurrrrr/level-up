@@ -6,7 +6,7 @@ import { DEMOS } from "@/pixel/demos";
 import { ICONS } from "@/pixel/sprites";
 import { QUESTS } from "@/features/quests/plans";
 import { checkStory, dueToday, flowSteps, moveTo, planToDef, questLogs, questNow, sessionMinutes, stageStart, totalWeeks, weekInfo } from "@/features/quests/logic";
-import { db, getSettings, LevelUpDB } from "@/database/db";
+import { db, getSettings, LevelUpDB, saveSettings } from "@/database/db";
 import { checkBackup, exportBackup, restoreBackup } from "@/database/backup";
 import { startQuestWorkout, startRun } from "@/features/quests/actions";
 import { finishSession } from "@/features/workouts/actions";
@@ -97,10 +97,12 @@ describe("quests in the database", () => {
     expect(await now.sessions.count()).toBe(1); expect(await now.questRuns.count()).toBe(0);
     now.close();
   });
-  it("adds the Side Quests card for people with older settings", async () => {
+  it("adds the Today plan first for people with older settings, and folds the cards it replaces into it once", async () => {
     const s = await getSettings();
     await db.settings.put({ ...s, cards: [{ id: "workout", on: true }, { id: "water", on: false }] });
     const cards = (await getSettings()).cards;
-    expect(cards.slice(0, 2)).toEqual([{ id: "workout", on: true }, { id: "quests", on: true }]); expect(cards.at(-1)).toEqual({ id: "water", on: false });
+    expect(cards.slice(0, 3)).toEqual([{ id: "today", on: true }, { id: "workout", on: false }, { id: "quests", on: false }]); expect(cards.at(-1)).toEqual({ id: "water", on: false });
+    await saveSettings({ cards: cards.map((c) => (c.id === "workout" ? { ...c, on: true } : c)) });
+    expect((await getSettings()).cards.find((c) => c.id === "workout")!.on).toBe(true);
   });
 });

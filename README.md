@@ -85,8 +85,9 @@ npm run icons        redraw the app icons
 - Weekly reset: look back, check in, pantry, meals, workouts, mobility focus, small goals, grocery list
 - YouTube videos with the creator named
 - Mobility routines, builder, schedule, guided timer, history
-- Skincare, products, photo journal, beauty treatments with photos of past looks, habits
-- Progress charts, weekly review, body measurements, progress photos
+- Skincare, products, beauty treatments with photos of past looks, habits
+- Today plan on Home: workout, side quests, mobility, skincare and habits in one checklist (`features/dashboard/plan.ts` decides what is due)
+- Progress charts, weekly review, body measurements, body progress photos by angle with a then-and-now view (also under Self-care, Photos)
 - XP, levels, badges, streaks, challenges, themes. All can be switched off
 - Offline use, update notice, backup and restore with checks
 - Optional AI helper server (`server/ai-worker`)

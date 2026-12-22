@@ -212,7 +212,10 @@ export type Slot = z.infer<typeof slot>;
 export const productUse = z.object({ id, productId: id, date: day, slot, createdAt: time });
 export type ProductUse = z.infer<typeof productUse>;
 
-export const photo = z.object({ id, date: day, kind: z.enum(["skin", "progress", "visit"]), visitId: id.optional(), note: text.optional(), blob: z.instanceof(Blob), createdAt: time });
+export const ANGLES = ["front", "side", "back"] as const;
+export type Angle = (typeof ANGLES)[number];
+/** "skin" is only kept so older photos and backups still open. New ones are "progress" or "visit". */
+export const photo = z.object({ id, date: day, kind: z.enum(["skin", "progress", "visit"]), visitId: id.optional(), angle: z.enum(ANGLES).optional(), note: text.optional(), blob: z.instanceof(Blob), createdAt: time });
 export type Photo = z.infer<typeof photo>;
 
 export const treatment = z.object({
@@ -245,7 +248,9 @@ export type AchievementRow = z.infer<typeof achievement>;
 export const challenge = z.object({ id, kind: z.string(), startDate: day, endDate: day, goal: z.number(), status: z.enum(["active", "ended"]) });
 export type Challenge = z.infer<typeof challenge>;
 
-export const DASH_CARDS = ["workout", "quests", "nutrition", "water", "steps", "habits", "mobility", "skincare", "streak", "week", "upcoming", "reset", "meals"] as const;
+/** The Today plan already shows these, so their own cards start switched off. */
+export const IN_TODAY: readonly string[] = ["workout", "quests", "habits", "mobility", "skincare"];
+export const DASH_CARDS = ["today", "workout", "quests", "nutrition", "water", "steps", "habits", "mobility", "skincare", "streak", "week", "upcoming", "reset", "meals"] as const;
 export type DashCard = (typeof DASH_CARDS)[number];
 
 export const GOALS = ["lose", "maintain", "muscle"] as const;
@@ -267,7 +272,7 @@ export const settings = z.object({
   body: body.default({ heightCm: null, age: null, formula: "female", activity: "light", skipNumbers: false }),
   avoid: z.array(avoidTag).default([]),
   trip: z.object({ start: day, days: z.number().int().min(1).max(31) }).nullable().default(null), // the last period you planned, for one big shopping list
-  cards: z.array(z.object({ id: z.enum(DASH_CARDS), on: z.boolean() })).default(DASH_CARDS.map((c) => ({ id: c, on: true }))),
+  cards: z.array(z.object({ id: z.enum(DASH_CARDS), on: z.boolean() })).default(DASH_CARDS.map((c) => ({ id: c, on: !IN_TODAY.includes(c) }))),
   gamification: z.boolean().default(true),
   theme: z.string().default("lilac"),
   coach: z.object({ enabled: z.boolean(), stallWeeks: z.number().int().min(2).max(12) }).default({ enabled: true, stallWeeks: 4 }),

@@ -7,7 +7,6 @@ import { METRICS, type MetricKind } from "@/types/schema";
 import { useExercises, useGameData, useSettings, useToday } from "@/hooks/data";
 import { Bar, Big, Btn, Card, CardHead, Empty, IconBtn, List, PageHead, Row, Segments } from "@/components/ui";
 import { BarsChart, TrendChart } from "@/components/Charts";
-import { PhotoJournal } from "@/components/PhotoJournal";
 import { CoachBox } from "../coach/CoachBox";
 import { METRIC_NAME, metricUnit, MetricSheet, showMetric } from "../MetricSheet";
 import { exerciseHistory } from "../workouts/logic";
@@ -19,6 +18,7 @@ import { toast } from "@/store/ui";
 import { NUTRIENT_LABEL, NUTRIENTS, type NutrientKey } from "@/services/nutrition/logic";
 import { foodDays, habitRate, metricPoints, muscleSets, RANGES, rangeStart, recordsSince, reviewWeek, skincareRate, volumePoints, workoutsPerWeek, type Range, type Rate } from "./stats";
 import { Badges } from "./Badges";
+import { BodyPhotos } from "./BodyPhotos";
 
 type Tab = "training" | "body" | "daily" | "badges" | "photos";
 export function ProgressPage() {
@@ -33,7 +33,7 @@ export function ProgressPage() {
       <PageHead title="Progress" />
       <Segments label="Progress sections" value={tab} onChange={(t) => nav(t === "training" ? "/progress" : `/progress/${t}`, { replace: true })} options={[{ id: "training", name: "Training" }, { id: "body", name: "Body" }, { id: "daily", name: "Daily" }, ...(gamification ? [{ id: "badges" as const, name: "Badges" }] : []), { id: "photos", name: "Photos" }]} />
       {tab !== "badges" && tab !== "photos" && <div className="scroll-x -mx-1 flex gap-1.5 px-1" role="group" aria-label="Time range">{RANGES.map((r) => <button key={r.id} type="button" aria-pressed={range === r.id} onClick={() => setRange(r.id)} className={cx("min-h-10 flex-none rounded-full border-2 px-3 text-sm font-bold", range === r.id ? "border-main text-main" : "border-line text-dim")}>{r.name}</button>)}</div>}
-      {tab === "body" ? <Body range={range} /> : tab === "daily" ? <Daily d={d} range={range} /> : tab === "badges" ? <Badges d={d} /> : tab === "photos" ? <PhotoJournal kind="progress" title="Progress photos" about="Optional. Only add them if they help you." /> : <Training d={d} range={range} />}
+      {tab === "body" ? <Body range={range} /> : tab === "daily" ? <Daily d={d} range={range} /> : tab === "badges" ? <Badges d={d} /> : tab === "photos" ? <BodyPhotos /> : <Training d={d} range={range} />}
     </div>
   );
 }

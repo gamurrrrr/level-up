@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { db, getSettings, LevelUpDB, saveSettings } from "@/database/db";
 import { checkBackup, exportBackup, restoreBackup } from "@/database/backup";
 import { addShop, atePlanned, planIdea, putAway } from "@/features/meals/actions";
-import type { Body, Grocery, Metric, PlannedMeal } from "@/types/schema";
+import type { Body, Grocery, Metric, Photo, PlannedMeal } from "@/types/schema";
+import { firstAndLast, nextAngle } from "@/features/progress/photos";
 import { LIBRARY_BY_ID } from "@/features/workouts/library";
 import { videoFor } from "@/features/workouts/videos";
 import { droppingFast, foodTips, goalPlan, trainingTips, weightTrend } from "@/features/goals/logic";
@@ -200,5 +201,19 @@ describe("exercise videos", () => {
     const linked = [...LIBRARY_BY_ID.keys()].map((id) => videoFor(id)).filter((v) => v !== null);
     expect(linked.length).toBeGreaterThan(100);
     expect(linked.filter((v) => playerFor(v.url)?.watch !== v.url)).toEqual([]);
+  });
+});
+
+describe("body progress photos", () => {
+  const shot = (id: string, date: string, angle?: Photo["angle"]): Photo => ({ id, date, kind: "progress", blob: new Blob(), createdAt: 1, ...(angle ? { angle } : {}) });
+  it("only compares photos taken from the same angle", () => {
+    const list = [shot("f1", "2026-12-01", "front"), shot("b1", "2026-12-01", "back"), shot("f2", "2026-12-20", "front"), shot("s1", "2026-12-21", "side")];
+    expect(firstAndLast(list)?.map((p) => p.id)).toEqual(["f1", "f2"]);
+    expect(firstAndLast([list[0], list[1]])).toBeNull();
+    expect(firstAndLast([shot("a", "2026-11-01"), shot("b", "2026-12-01")])?.map((p) => p.id)).toEqual(["a", "b"]);
+  });
+  it("suggests the angle you still need today", () => {
+    expect(nextAngle([], "2026-12-22")).toBe("front");
+    expect(nextAngle([shot("a", "2026-12-22", "front"), shot("b", "2026-12-01", "side")], "2026-12-22")).toBe("side");
   });
 });

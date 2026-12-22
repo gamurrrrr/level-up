@@ -5,7 +5,7 @@
  */
 import Dexie, { type Table } from "dexie";
 import type * as S from "@/types/schema";
-import { DEFAULT_SETTINGS } from "@/types/schema";
+import { DEFAULT_SETTINGS, IN_TODAY } from "@/types/schema";
 
 export class LevelUpDB extends Dexie {
   exercises!: Table<S.Exercise, string>;
@@ -99,8 +99,12 @@ export async function openDatabase(): Promise<void> {
 export async function getSettings(): Promise<S.Settings> {
   const s = { ...DEFAULT_SETTINGS, ...(await db.settings.get("app")) };
   // Home cards added in a newer version of the app show up for people who already had settings.
-  const missing = DEFAULT_SETTINGS.cards.filter((c) => !s.cards.some((x) => x.id === c.id));
-  return missing.length ? { ...s, cards: [...s.cards.slice(0, 1), ...missing, ...s.cards.slice(1)] } : s;
+  const isNew = (id: S.DashCard) => !s.cards.some((x) => x.id === id);
+  const missing = DEFAULT_SETTINGS.cards.filter((c) => c.id !== "today" && isNew(c.id));
+  const cards = missing.length ? [...s.cards.slice(0, 1), ...missing, ...s.cards.slice(1)] : s.cards;
+  // The Today plan goes first, and the cards it replaces switch off once. You can switch them back on.
+  if (isNew("today")) return { ...s, cards: [{ id: "today", on: true }, ...cards.map((c) => (IN_TODAY.includes(c.id) ? { ...c, on: false } : c))] };
+  return { ...s, cards };
 }
 export async function saveSettings(patch: Partial<S.Settings>): Promise<void> {
   await db.transaction("rw", db.settings, async () => {

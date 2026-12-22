@@ -24,11 +24,12 @@ import { GoalList } from "../reset/ResetPage";
 import { resetDue, resetWeek } from "../reset/logic";
 import { atePlanned } from "../meals/actions";
 import { MEAL_LABEL } from "../nutrition/actions";
+import { TodayPlan } from "./TodayPlan";
 import { needsInstall } from "@/hooks/install";
 import { PREVIEW } from "@/utils/preview";
 import { backupNow } from "@/database/backup";
 
-const CARD_NAME: Record<DashCard, string> = { workout: "Today's workout", quests: "Side Quests", nutrition: "Calories and macros", water: "Water", steps: "Steps", habits: "Habits", mobility: "Mobility", skincare: "Skincare", streak: "Streak", week: "This week", upcoming: "Coming up", reset: "Weekly reset and goals", meals: "Planned meals" };
+const CARD_NAME: Record<DashCard, string> = { today: "Today plan", workout: "Today's workout", quests: "Side Quests", nutrition: "Calories and macros", water: "Water", steps: "Steps", habits: "Habits", mobility: "Mobility", skincare: "Skincare", streak: "Streak", week: "This week", upcoming: "Coming up", reset: "Weekly reset and goals", meals: "Planned meals" };
 
 export function HomePage() {
   const settings = useSettings();
@@ -39,7 +40,7 @@ export function HomePage() {
   const hour = new Date().getHours();
   const hello = hour < 5 ? "Still up?" : hour < 12 ? "Good morning!" : hour < 18 ? "Good afternoon!" : "Good evening!";
   const cards: Record<DashCard, ReactNode> = {
-    workout: <WorkoutCard />, quests: <QuestCard />, nutrition: <FoodCard />, water: <WaterCard onAdd={() => setQuick("water")} />, steps: <StepsCard onLog={() => setMetric("steps")} />, habits: <HabitsCard />,
+    today: <TodayPlan />, workout: <WorkoutCard />, quests: <QuestCard />, nutrition: <FoodCard />, water: <WaterCard onAdd={() => setQuick("water")} />, steps: <StepsCard onLog={() => setMetric("steps")} />, habits: <HabitsCard />,
     mobility: <MobilityCard />, skincare: <SkinCard />, streak: settings.gamification ? <StreakCard /> : null, week: <WeekCard />, upcoming: <UpcomingCard />, reset: <ResetCard />, meals: <MealsCard />,
   };
   return (
@@ -53,6 +54,7 @@ export function HomePage() {
       <BackupNudge />
       {settings.cards.filter((c) => c.on).map((c) => <div key={c.id} className="empty:hidden">{cards[c.id]}</div>)}
       <Sheet open={editing} onClose={() => setEditing(false)} title="Home cards">
+        <p className="text-sm text-dim">Today plan already covers your workout, side quests, mobility, skincare and habits. You can still switch on their own cards.</p>
         <List>{settings.cards.map((c, i) => <div key={c.id} className="flex items-center"><div className="flex-1"><Toggle label={CARD_NAME[c.id]} on={c.on} onChange={(on) => void saveSettings({ cards: settings.cards.map((x) => (x.id === c.id ? { ...x, on } : x)) })} /></div><IconBtn label={`Move ${CARD_NAME[c.id]} up`} disabled={!i} onClick={() => void saveSettings({ cards: move(settings.cards, i, i - 1) })}><ArrowUp size={18} /></IconBtn><IconBtn label={`Move ${CARD_NAME[c.id]} down`} disabled={i === settings.cards.length - 1} onClick={() => void saveSettings({ cards: move(settings.cards, i, i + 1) })}><ArrowDown size={18} /></IconBtn></div>)}</List>
       </Sheet>
       <MetricSheet kind={metric} onClose={() => setMetric(null)} />

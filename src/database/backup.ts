@@ -74,18 +74,20 @@ export async function restoreBackup(b: CheckedBackup, mode: "replace" | "merge")
     }
   });
 }
-/** Opens the iPhone share sheet when possible (Save to Files), otherwise downloads. Returns false if you cancelled. */
-export async function saveFile(name: string, text: string): Promise<boolean> {
-  const file = new File([text], name, { type: "application/json" });
-  if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: name }); return true; } catch (e) { if ((e as Error).name === "AbortError") return false; }
+/** Opens the iPhone share sheet when possible (Save to Files, Save Image), otherwise downloads. Returns false if you cancelled. */
+export async function saveFiles(files: File[]): Promise<boolean> {
+  if (navigator.canShare?.({ files })) {
+    try { await navigator.share({ files }); return true; } catch (e) { if ((e as Error).name === "AbortError") return false; }
   }
-  const url = URL.createObjectURL(file);
-  const a = document.createElement("a");
-  a.href = url; a.download = name; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  for (const file of files) {
+    const url = URL.createObjectURL(file);
+    const a = document.createElement("a");
+    a.href = url; a.download = file.name; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  }
   return true;
 }
+export const saveFile = (name: string, text: string): Promise<boolean> => saveFiles([new File([text], name, { type: "application/json" })]);
 export async function backupNow(withPhotos = true): Promise<boolean> {
   const ok = await saveFile(`level-up-backup-${toDay()}.json`, await exportBackup(withPhotos));
   if (ok) await saveSettings({ lastBackupAt: Date.now() });

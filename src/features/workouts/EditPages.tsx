@@ -74,6 +74,7 @@ export function ProgramPage() {
         </div>
         <Btn look="soft" className="mt-3 w-full" onClick={() => void newTemplate()}><Plus size={18} /> Make a new workout</Btn>
       </Card>
+      {!!p.phases?.length && <Card><CardHead icon="star" title="Week by week" /><ol className="space-y-3">{p.phases.map((x, i) => { const to = (p.phases![i + 1]?.from ?? p.weeks + 1) - 1; return <li key={x.from}><p className="font-bold">{to > x.from ? `Weeks ${x.from} to ${to}` : `Week ${x.from}`}: {x.title}</p><p className="text-sm text-dim">{x.text}</p></li>; })}</ol></Card>}
       <div className="space-y-2">
         {p.status === "active" ? <div className="grid grid-cols-2 gap-2"><Btn look="soft" onClick={() => void status("paused")}>Pause</Btn><Btn look="soft" onClick={() => setAsk("finish")}>Finish program</Btn></div>
           : p.status === "paused" ? <><Btn className="w-full" onClick={() => void status("active")}>Continue program</Btn><Btn look="soft" className="w-full" onClick={() => setAsk("start")}>Start again from week 1</Btn></>

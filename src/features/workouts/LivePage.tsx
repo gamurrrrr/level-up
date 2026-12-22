@@ -16,8 +16,9 @@ import { playTune, unlockSound } from "@/utils/sound";
 import { CoachBox } from "../coach/CoachBox";
 import { refreshInsights } from "../coach/store";
 import { discardSession, editSession, editSessionExercise, finishSession } from "./actions";
-import { blankSet, defaultPlan, exerciseHistory, repRange, toSessionExercise, workSets, type HistoryPoint } from "./logic";
+import { blankSet, defaultPlan, exerciseHistory, phaseFor, repRange, toSessionExercise, type HistoryPoint } from "./logic";
 import { ExercisePicker } from "./ExercisePicker";
+import { SwapSheet } from "./SwapSheet";
 import { RestTimer } from "./RestTimer";
 import { VideoBox } from "@/components/VideoBox";
 import { videoFor } from "./videos";
@@ -33,7 +34,9 @@ export function LivePage() {
   const stopRest = useRest((x) => x.stop);
   const [ending, setEnding] = useState(false);
   const [dropping, setDropping] = useState(false);
-  const [pick, setPick] = useState<{ swap?: SessionExercise } | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [swapId, setSwapId] = useState<string | null>(null);
+  const phase = useLiveQuery(async () => { const p = s?.programId ? await db.programs.get(s.programId) : undefined; return p && s?.programWeek ? phaseFor(p, s.programWeek) : undefined; }, [s?.programId, s?.programWeek]);
   const [openId, setOpenId] = useState<string | null | undefined>();
   useKeepAwake(settings.keepAwake && !!s);
   const past = useMemo(() => {
@@ -66,9 +69,10 @@ export function LivePage() {
         <Bar label="Sets done" value={complete} max={planned} blocks={Math.min(24, Math.max(planned, 1))} />
       </div>
       <div className="mt-4 space-y-3">
-        {s.exercises.map((e, i) => <LiveExercise key={e.id} sid={s.id} e={e} i={i} count={s.exercises.length} ex={byId.get(e.exerciseId)} last={past.get(e.exerciseId)} open={shown === e.id} onOpen={(v) => setOpenId(v ? e.id : null)} onFinished={() => setOpenId(undefined)} onSwap={() => setPick({ swap: e })} />)}
+        {phase && <p className="rounded-xl bg-raised px-3 py-2 text-sm"><b className="text-main">{`Week ${s.programWeek}: ${phase.title}.`}</b> {phase.text}</p>}
+        {s.exercises.map((e, i) => <LiveExercise key={e.id} sid={s.id} e={e} i={i} count={s.exercises.length} ex={byId.get(e.exerciseId)} last={past.get(e.exerciseId)} open={shown === e.id} onOpen={(v) => setOpenId(v ? e.id : null)} onFinished={() => setOpenId(undefined)} onSwap={() => setSwapId(e.id)} />)}
         {!s.exercises.length && <Card><Empty icon="dumbbell" title="Add an exercise to begin" /></Card>}
-        <Btn look="soft" className="w-full" onClick={() => setPick({})}><Plus size={18} /> Add exercise</Btn>
+        <Btn look="soft" className="w-full" onClick={() => setAdding(true)}><Plus size={18} /> Add exercise</Btn>
         <Card className="p-3"><Field label="Workout note (optional)"><SaveText value={s.note ?? ""} onSave={(note) => editSession(s.id, (x) => { x.note = note; })} /></Field></Card>
         <Btn look="ghost" className="w-full text-rose" onClick={() => setDropping(true)}>Discard workout</Btn>
       </div>
@@ -79,21 +83,8 @@ export function LivePage() {
           : complete < planned ? <p>You did <b>{complete}</b> of {planned} sets. Finishing early is fine. Only the sets you ticked are saved.</p> : <p>All {planned} sets done. Great work!</p>}
       </Sheet>
       <Confirm open={dropping} onClose={() => setDropping(false)} title="Discard this workout?" text={complete ? `This deletes the ${plural(complete, "set")} you logged today. It cannot be undone.` : "Nothing has been logged yet."} yes="Discard" danger onYes={async () => { stopRest(); await discardSession(s.id); nav("/workouts", { replace: true }); }} />
-      <ExercisePicker open={pick !== null} onClose={() => setPick(null)} title={pick?.swap ? `Swap ${pick.swap.name}` : "Add an exercise"} {...(pick?.swap && byId.get(pick.swap.exerciseId) ? { muscle: byId.get(pick.swap.exerciseId)!.primary } : {})} onPick={async (ex) => {
-        const swap = pick?.swap;
-        setPick(null);
-        await editSession(s.id, (x) => {
-          const fresh = toSessionExercise(defaultPlan(ex), ex);
-          const at = swap ? x.exercises.findIndex((q) => q.id === swap.id) : -1;
-          if (at < 0) { x.exercises.push(fresh); return; }
-          const old = x.exercises[at];
-          const next: SessionExercise = old.tracking === ex.tracking ? { ...fresh, target: { ...old.target, weight: undefined }, sets: Array.from({ length: old.target.sets }, () => blankSet()), swappedFrom: old.name } : { ...fresh, swappedFrom: old.name };
-          // Sets you already did stay under the exercise you did them with.
-          if (workSets(old).length) x.exercises.splice(at, 1, { ...old, sets: old.sets.filter((q) => q.done) }, { ...next, sets: next.sets.slice(0, Math.max(1, old.sets.filter((q) => !q.done).length)) });
-          else x.exercises[at] = next;
-        });
-        setOpenId(undefined);
-      }} />
+      <ExercisePicker open={adding} onClose={() => setAdding(false)} onPick={async (ex) => { setAdding(false); await editSession(s.id, (x) => { x.exercises.push(toSessionExercise(defaultPlan(ex), ex)); }); setOpenId(undefined); }} />
+      <SwapSheet s={s} e={s.exercises.find((x) => x.id === swapId)} onClose={() => setSwapId(null)} onDone={() => setOpenId(undefined)} />
     </div>
   );
 }
@@ -176,15 +167,14 @@ const LiveExercise = memo(function LiveExercise({ sid, e, i, count, ex, last, op
               );
             })}
           </div>
-          <div className="flex gap-2"><Btn look="soft" className="flex-1 text-sm" onClick={() => void edit((x) => { x.sets.push(blankSet(x.target.weight)); })}><Plus size={16} /> Add set</Btn><Btn look="soft" className="flex-1 text-sm" onClick={() => { unlockSound(); startRest(e.target.restSec || 60, e.name); }}>Rest {e.target.restSec || 60}s</Btn></div>
+          <div className="flex gap-2"><Btn look="soft" className="flex-1 px-2 text-sm" onClick={onSwap}><Repeat2 size={16} /> Swap</Btn><Btn look="soft" className="flex-1 px-2 text-sm" onClick={() => void edit((x) => { x.sets.push(blankSet(x.target.weight)); })}><Plus size={16} /> Add set</Btn><Btn look="soft" className="flex-1 px-2 text-sm" onClick={() => { unlockSound(); startRest(e.target.restSec || 60, e.name); }}>Rest {e.target.restSec || 60}s</Btn></div>
           {e.note !== undefined && <SaveText value={e.note} placeholder="Note for today" onSave={(note) => edit((x) => { x.note = note; })} />}
         </div>
       )}
       <Sheet open={menu} onClose={() => setMenu(false)} title={e.name}>
         <div><p className="mb-1 text-sm font-bold text-dim">Rest between sets</p><Stepper label="rest" min={0} max={600} step={15} value={e.target.restSec} onChange={(v) => void edit((x) => { x.target.restSec = v; })} show={(v) => `${v}s`} /></div>
         <div className="grid grid-cols-2 gap-2">
-          <Btn look="soft" onClick={() => { setMenu(false); onSwap(); }}><Repeat2 size={18} /> Swap</Btn>
-          <Btn look="soft" onClick={() => { setMenu(false); void edit((x) => { x.note ??= ""; }); }}>Add a note</Btn>
+          <Btn look="soft" className="col-span-2" onClick={() => { setMenu(false); void edit((x) => { x.note ??= ""; }); }}>Add a note</Btn>
           <Btn look="soft" disabled={i === 0} onClick={() => void editSession(sid, (s: Session) => { s.exercises = move(s.exercises, i, i - 1); })}><ArrowUp size={18} /> Move up</Btn>
           <Btn look="soft" disabled={i === count - 1} onClick={() => void editSession(sid, (s: Session) => { s.exercises = move(s.exercises, i, i + 1); })}><ArrowDown size={18} /> Move down</Btn>
         </div>

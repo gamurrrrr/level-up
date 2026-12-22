@@ -62,6 +62,8 @@ export const program = z.object({
   id, name: z.string().min(1).max(80), description: text.optional(),
   weeks: z.number().int().min(1).max(52),
   schedule: z.array(programDay).length(7), // Monday first
+  /** What to aim for as the weeks go by. "from" is the week a phase starts. It is advice, so nothing changes by itself. */
+  phases: z.array(z.object({ from: z.number().int().min(1), title: z.string().max(80), text })).max(12).optional(),
   status: z.enum(["draft", "active", "paused", "finished"]),
   startDate: day.optional(), pausedOn: day.optional(), pausedDays: z.number().int().nonnegative(),
   finishedOn: day.optional(), createdAt: time,

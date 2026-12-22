@@ -13,7 +13,7 @@ import { CoachSpot } from "../coach/CoachBox";
 import { GoalRow } from "../goals/GoalRow";
 import { QuestsList } from "../quests/QuestsList";
 import { EXAMPLES, addExample, startSession } from "./actions";
-import { programWeek, sessionSets, sessionVolume, trainingDays, weekPlan } from "./logic";
+import { phaseFor, programWeek, sessionSets, sessionVolume, trainingDays, weekPlan } from "./logic";
 import { CustomExercise, SearchTools, Thumb, useExerciseSearch } from "./ExercisePicker";
 
 type Tab = "plan" | "quests" | "templates" | "library" | "history";
@@ -55,10 +55,10 @@ function Plan() {
       {(program || others.length > 0) && <Btn look="soft" className="w-full" onClick={() => setAdding(true)}><Plus size={18} /> New program</Btn>}
       <Sheet open={adding} onClose={() => setAdding(false)} title="New program">
         <Btn className="w-full" onClick={() => void blank()}>Build my own</Btn>
-        <p className="font-pixel text-lg">Or start from an example</p>
-        {EXAMPLES.map((x, i) => (
+        <p className="font-pixel text-lg">Or start from a ready-made one</p>
+        {EXAMPLES.map((x, i) => ({ x, i })).sort((a, b) => Number(!!b.x.custom) - Number(!!a.x.custom)).map(({ x, i }) => (
           <button key={x.name} type="button" className="card block w-full p-4 text-left" onClick={async () => { const p = await addExample(i); nav(`/workouts/program/${p.id}`); }}>
-            <span className="font-pixel text-lg text-main">{x.name}</span><span className="mt-1 block text-sm text-dim">{x.description}</span>
+            <span className="flex items-start justify-between gap-2"><span className="font-pixel text-lg text-main">{x.name}</span>{x.custom && <span className="chip flex-none">Made for you</span>}</span><span className="mt-1 block text-sm text-dim">{x.description}</span>
             <span className="mt-2 block text-sm">{x.week.map((d, n) => `${DAY_SHORT[n]} ${typeof d === "number" ? x.workouts[d].name : d === "rest" ? "Rest" : "Mobility"}`).join(" · ")}</span>
           </button>
         ))}
@@ -80,11 +80,12 @@ function WeekCard({ program }: { program: Program }) {
   const plan = weekPlan(program, sessions, today);
   const done = plan.filter((d) => d.session).length;
   const total = trainingDays(program);
-  const over = week > program.weeks;
+  const over = week > program.weeks, phase = phaseFor(program, Math.max(week, 1));
   return (
     <Card>
       <CardHead icon="calendar" title={program.name} right={<LinkBtn to={`/workouts/program/${program.id}`} look="ghost" className="text-sm">Edit</LinkBtn>} />
       <p className="mb-2 text-sm text-dim">{week < 1 ? `Starts ${niceDay(program.startDate!, today)}` : over ? `You finished all ${program.weeks} weeks! Finish the program or keep going.` : `Week ${week} of ${program.weeks}, ${done} of ${plural(total, "workout")} done`}</p>
+      {phase && <p className="mb-3 rounded-xl bg-raised px-3 py-2 text-sm"><b className="text-main">{phase.title}.</b> {phase.text}</p>}
       <Bar label="Workouts done this week" value={done} max={total} blocks={Math.max(total, 1)} />
       <div className="mt-3 space-y-2">
         {plan.map(({ date, day, state, session }, i) => {

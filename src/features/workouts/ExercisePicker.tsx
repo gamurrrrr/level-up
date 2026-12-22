@@ -32,7 +32,7 @@ export function SearchTools({ s, muscles = true }: { s: ReturnType<typeof useExe
 export function ExercisePicker({ open, onClose, onPick, title = "Add an exercise", category = "strength", muscle }: { open: boolean; onClose: () => void; onPick: (e: Exercise) => void; title?: string; category?: "strength" | "mobility"; muscle?: Muscle }) {
   return <Sheet open={open} onClose={onClose} title={title}>{open && <PickerBody {...{ onPick, category }} {...(muscle ? { muscle } : {})} />}</Sheet>;
 }
-function PickerBody({ onPick, category, muscle }: { onPick: (e: Exercise) => void; category: "strength" | "mobility"; muscle?: Muscle }) {
+export function PickerBody({ onPick, category, muscle }: { onPick: (e: Exercise) => void; category: "strength" | "mobility"; muscle?: Muscle }) {
   const s = useExerciseSearch(category, muscle);
   const [making, setMaking] = useState(false);
   return (

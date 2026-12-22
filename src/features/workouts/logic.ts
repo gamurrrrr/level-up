@@ -127,6 +127,9 @@ export function programWeek(p: Program, today: string): number {
   if (until < p.startDate) return 0;
   return Math.floor((daysBetween(weekStart(p.startDate), until) - p.pausedDays) / 7) + 1;
 }
+export type Phase = NonNullable<Program["phases"]>[number];
+/** The phase a week belongs to. */
+export const phaseFor = (p: Program, week: number): Phase | undefined => (week <= p.weeks ? p.phases?.filter((x) => x.from <= week).sort((a, b) => b.from - a.from)[0] : undefined);
 export const isRunning = (p: Program, today: string): boolean => p.status === "active" && programWeek(p, today) >= 1 && programWeek(p, today) <= p.weeks;
 export const trainingDays = (p: Program): number => p.schedule.filter((d) => d.type === "workout" && !d.optional).length;
 

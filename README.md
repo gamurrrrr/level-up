@@ -86,6 +86,7 @@ npm run icons        redraw the app icons
 - YouTube videos with the creator named
 - Mobility routines, builder, schedule, guided timer, history
 - Skincare, products, beauty treatments with photos of past looks, habits
+- 12-week quads and back program with week-by-week advice, and quick exercise swaps during a workout (just today, or from now on)
 - Today plan on Home: workout, side quests, mobility, skincare and habits in one checklist (`features/dashboard/plan.ts` decides what is due)
 - Progress charts, weekly review, body measurements, body progress photos by angle with a then-and-now view (also under Self-care, Photos)
 - XP, levels, badges, streaks, challenges, themes. All can be switched off

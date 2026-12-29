@@ -21,8 +21,8 @@ export function IdeasPage() {
   const [params] = useSearchParams();
   return <div className="space-y-4"><PageHead title="Meal ideas" sub="Simple meals for one" back /><IdeaList first={asMeal(params.get("meal"))} /></div>;
 }
-/** The list on its own. With onPick it is used to fill a spot in the meal plan. */
-export function IdeaList({ first, onPick }: { first: MealName; onPick?: (i: Idea) => void }) {
+/** The list on its own. With onPick you tick ideas for the meal plan, for the time of day given in first. */
+export function IdeaList({ first, onPick, picked = [] }: { first: MealName; onPick?: (i: Idea) => void; picked?: string[] }) {
   const { goal, avoid } = useSettings();
   const groceries = useLiveQuery(() => db.groceries.toArray(), []);
   const [meal, setMeal] = useState<MealName>(first);
@@ -35,12 +35,14 @@ export function IdeaList({ first, onPick }: { first: MealName; onPick?: (i: Idea
   const home = groceries.filter((g) => !g.used).length;
   return (
     <>
-      <Segments label="Meal" value={meal} onChange={setMeal} options={MEALS.map((m) => ({ id: m, name: MEAL_LABEL[m] }))} />
+      {!onPick && <Segments label="Meal" value={meal} onChange={setMeal} options={MEALS.map((m) => ({ id: m, name: MEAL_LABEL[m] }))} />}
       <div className="flex items-center justify-between gap-2"><p className="text-sm text-dim">{home ? `Sorted by what you have at home${goal ? " and your goal" : ""}.` : "Add groceries to sort these by what you have."}</p><Btn look="soft" className="min-h-11 flex-none px-3 text-sm" onClick={() => setFilter(true)}>{avoid.length ? `Leaving out ${avoid.length}` : "Leave out"}</Btn></div>
       {own.length > 0 && <Card><CardHead icon="book" title="From your recipes" /><List>{own.map(({ r, f }) => <Row key={r.id} to={`/recipes/${r.id}`} title={r.name} sub={f.missing.length ? `Need ${f.missing.slice(0, 4).join(", ")}${f.missing.length > 4 ? ` and ${f.missing.length - 4} more` : ""}` : "You have everything"} />)}</List></Card>}
-      {list.map((m) => <IdeaCard key={m.idea.id} m={m} onOpen={() => setOpen(m)} />)}
+      {list.map((m) => onPick
+        ? <div key={m.idea.id} className="flex items-stretch gap-1"><label className="flex w-11 flex-none items-center justify-center"><input type="checkbox" className="size-6 accent-[var(--main)]" aria-label={`Pick ${m.idea.name}`} checked={picked.includes(m.idea.id)} onChange={() => onPick(m.idea)} /></label><div className="min-w-0 flex-1"><IdeaCard m={m} onOpen={() => setOpen(m)} /></div></div>
+        : <IdeaCard key={m.idea.id} m={m} onOpen={() => setOpen(m)} />)}
       {!list.length && <Card><Empty icon="apple" title="Nothing fits">Try leaving out fewer foods.</Empty></Card>}
-      <Sheet open={!!open} onClose={() => setOpen(null)} title={open?.idea.name ?? ""}>{open && <IdeaDetails m={open} meal={meal} {...(onPick ? { onPick } : {})} onClose={() => setOpen(null)} />}</Sheet>
+      <Sheet open={!!open} onClose={() => setOpen(null)} title={open?.idea.name ?? ""}>{open && <IdeaDetails m={open} meal={meal} {...(onPick ? { onPick: (i: Idea) => { onPick(i); setOpen(null); }, on: picked.includes(open.idea.id) } : {})} onClose={() => setOpen(null)} />}</Sheet>
       <Sheet open={filter} onClose={() => setFilter(false)} title="Leave out">
         <p className="text-dim">Meals with these are hidden.</p>
         <div className="grid grid-cols-2 gap-2">{AVOID.map((a) => { const on = avoid.includes(a); return <Btn key={a} look={on ? "main" : "soft"} aria-pressed={on} onClick={() => void saveSettings({ avoid: on ? avoid.filter((x) => x !== a) : [...avoid, a] })}>{on && <Check size={16} />}{AVOID_LABEL[a]}</Btn>; })}</div>
@@ -60,7 +62,7 @@ function IdeaCard({ m, onOpen }: { m: Match; onOpen: () => void }) {
     </button>
   );
 }
-export function IdeaDetails({ m, meal, onPick, onClose }: { m: Match; meal: MealName; onPick?: (i: Idea) => void; onClose: () => void }) {
+export function IdeaDetails({ m, meal, onPick, on, onClose }: { m: Match; meal: MealName; onPick?: (i: Idea) => void; on?: boolean; onClose: () => void }) {
   const today = useToday();
   const [day, setDay] = useState(today);
   const { idea } = m, n = ideaTotals(idea);
@@ -69,7 +71,7 @@ export function IdeaDetails({ m, meal, onPick, onClose }: { m: Match; meal: Meal
       <p className="text-dim">{idea.minutes} minutes, serves 1. About {num(n.kcal)} kcal, {num(n.protein)} g protein, {num(n.carbs)} g carbs, {num(n.fat)} g fat, {num(n.fibre)} g fibre.</p>
       <div><h3 className="mb-2 text-lg">What you need</h3><ul className="space-y-1.5">{idea.items.map(([k, g]) => <li key={k} className="flex items-center gap-2"><span className={cx("flex size-6 flex-none items-center justify-center rounded border-2", m.have.includes(k) ? "border-mint text-mint" : "border-line")}>{m.have.includes(k) && <Check size={14} aria-label="At home" />}</span><span className="flex-1">{BUY[k].name}</span><span className="text-sm text-dim">{g} g{k.endsWith("-cooked") ? " cooked" : ""}</span></li>)}</ul>{idea.extra && <p className="mt-2 text-sm text-dim">Also nice: {idea.extra}.</p>}</div>
       <div><h3 className="mb-2 text-lg">How to make it</h3><ol className="space-y-2">{idea.steps.map((s, i) => <li key={i} className="flex gap-3"><span className="flex size-6 flex-none items-center justify-center rounded bg-main font-pixel text-night">{i + 1}</span><span>{s}</span></li>)}</ol></div>
-      {onPick ? <Btn className="w-full" onClick={() => onPick(idea)}><Plus size={18} /> Pick this</Btn> : <>
+      {onPick ? <Btn className="w-full" look={on ? "soft" : "main"} onClick={() => onPick(idea)}>{on ? "Take out of my picks" : <><Plus size={18} /> Pick this</>}</Btn> : <>
         <div className="flex gap-2"><select className="field flex-1" aria-label="Day" value={day} onChange={(e) => setDay(e.target.value)}>{Array.from({ length: 7 }, (_, i) => addDays(today, i)).map((d) => <option key={d} value={d}>{niceDay(d, today)}</option>)}</select><Btn className="flex-1" onClick={() => { void planIdea(idea, day, meal); onClose(); }}>Plan it</Btn></div>
         <Btn look="soft" className="w-full" onClick={() => { void logItems(ideaItems(idea), today, meal); onClose(); }}>I'm eating this now, add to diary</Btn>
       </>}

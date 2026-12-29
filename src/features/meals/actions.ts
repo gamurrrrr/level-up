@@ -8,6 +8,7 @@ import { plural, uid } from "@/utils/misc";
 import { toast } from "@/store/ui";
 import { ideaItems, type Idea } from "./ideas";
 import type { ShopRow } from "./logic";
+import { copiesOf, landOn, mendLeftovers, type Target } from "./batch";
 
 export async function planMeals(rows: { date: string; meal: MealName; name: string; ideaId?: string; recipeId?: string; scale?: number; items: DraftItem[] }[]): Promise<void> {
   const now = Date.now();
@@ -16,6 +17,32 @@ export async function planMeals(rows: { date: string; meal: MealName; name: stri
   toast(made.length === 1 ? `${made[0].name} planned` : `${plural(made.length, "meal")} planned`, () => void db.plannedMeals.bulkDelete(made.map((m) => m.id)));
 }
 export const planIdea = (idea: Idea, date: string, meal: MealName) => planMeals([{ date, meal, name: idea.name, ideaId: idea.id, items: ideaItems(idea) }]);
+
+/** Changes the plan in one step, keeps leftovers right, and offers one Undo that puts everything back. */
+async function change(text: string, edit: (all: PlannedMeal[]) => PlannedMeal[]): Promise<void> {
+  let old: PlannedMeal[] = [], fresh = 0;
+  await db.transaction("rw", db.plannedMeals, async () => {
+    const before = await db.plannedMeals.toArray(), was = new Map(before.map((p) => [p.id, p]));
+    const edited = edit(before), after = mendLeftovers(before, edited), kept = new Set(after.map((p) => p.id));
+    const changed = after.filter((p) => was.get(p.id) !== p), gone = before.filter((p) => !kept.has(p.id));
+    fresh = after.filter((p) => was.get(p.id)?.scale === 0 && p.scale !== 0).length;
+    old = [...gone, ...changed.map((p) => was.get(p.id)!)];
+    await db.plannedMeals.bulkDelete(gone.map((p) => p.id));
+    await db.plannedMeals.bulkPut(changed);
+  });
+  if (old.length) toast(fresh ? `${text}. Leftovers without a cooking day are now cooked fresh.` : text, () => void db.plannedMeals.bulkPut(old));
+}
+/** Moves meals. Ones you already ate stay on the day you ate them. */
+export async function moveMeals(rows: PlannedMeal[], to: Omit<Target, "dates"> & { date: string }): Promise<void> {
+  const open = rows.filter((r) => !r.eatenAt);
+  const land = new Map(landOn(open, { ...to, dates: [to.date] }).map((l) => [l.from.id, l]));
+  await change(open.length === 1 ? "Meal moved" : `${plural(open.length, "meal")} moved`, (all) => all.map((p) => { const l = land.get(p.id); return l && !p.eatenAt ? { ...p, date: l.date, meal: l.meal } : p; }));
+}
+export async function removeMeals(rows: PlannedMeal[]): Promise<void> {
+  const ids = new Set(rows.map((r) => r.id));
+  await change(rows.length === 1 ? "Taken off the plan" : `${plural(rows.length, "meal")} taken off the plan`, (all) => all.filter((p) => !ids.has(p.id)));
+}
+export const copyMeals = (rows: PlannedMeal[], to: Target) => planMeals(copiesOf(rows, to));
 
 /** Copies a planned meal into the food diary. Only ever runs from a button. */
 export async function atePlanned(p: PlannedMeal): Promise<void> {

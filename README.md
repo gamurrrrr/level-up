@@ -81,6 +81,7 @@ npm run icons        redraw the app icons
 - Grocery list with CSV, text and pasted import. Never logged as eaten
 - Goals (lose, maintain, grow muscle) with workout and food tips and optional daily targets
 - Meal plan, shopping list, 30 meal ideas matched to your groceries, foods to leave out
+- Meal plan in batches: add several meals to several days in one go (recipes can be cooked once, then leftovers), or tick planned meals and move, copy or remove them together, each with Undo
 - Recipe collection from links, pasted text or captions, with servings, video player and a check screen
 - Pantry with amounts, and one grocery list for any 1 to 31 days
 - Weekly reset: look back, check in, pantry, meals, workouts, mobility focus, small goals, grocery list

@@ -64,12 +64,12 @@ export function RecipeForm({ food, onSaved }: { food?: Food; onSaved: (f: Food) 
   const [picking, setPicking] = useState(false);
   const [chosen, setChosen] = useState<Food | null>(null);
   const per = items.length ? recipePerServing(items, servings) : EMPTY;
-  const save = async () => { const f: Food = { ...(food ?? newFood({ id: `my-${uid()}` })), ...per, source: "recipe", name: name.trim(), servingLabel: "1 serving", recipe: { servings, items }, updatedAt: Date.now() }; await db.foods.put(f); toast("Recipe saved"); onSaved(f); };
+  const save = async () => { const f: Food = { ...(food ?? newFood({ id: `my-${uid()}` })), ...per, source: "recipe", name: name.trim(), servingLabel: food?.servingLabel ?? "1 serving", recipe: { servings, items }, updatedAt: Date.now() }; await db.foods.put(f); toast("Recipe saved"); onSaved(f); };
   return (
     <>
       <Field label="Recipe name"><input className="field" value={name} onChange={(e) => setName(e.target.value)} /></Field>
       <div><p className="mb-1 text-sm font-bold text-dim">It makes how many servings?</p><Stepper label="servings" value={servings} min={1} max={50} onChange={setServings} /></div>
-      <List>{items.map((x, i) => <Row key={i} title={x.name} sub={`${num(x.qty, 2)} ${x.qty === 1 ? "serving" : "servings"}, ${kcalText(x.food.kcal === null ? null : x.food.kcal * x.qty)}`} right={<IconBtn label={`Remove ${x.name}`} onClick={() => setItems(items.filter((_, n) => n !== i))}><Trash2 size={18} /></IconBtn>} />)}</List>
+      <List>{items.map((x, i) => <Row key={i} title={x.name} sub={kcalText(x.food.kcal === null ? null : x.food.kcal * x.qty)} right={<><span className="flex flex-none items-center gap-1 text-dim">×<span className="w-16"><NumInput aria-label={`How many portions of ${x.name}`} className="px-1 text-center" value={x.qty} onChange={(v) => { if (v) setItems(items.map((y, n) => (n === i ? { ...y, qty: v } : y))); }} /></span></span><IconBtn label={`Remove ${x.name}`} onClick={() => setItems(items.filter((_, n) => n !== i))}><Trash2 size={18} /></IconBtn></>} />)}</List>
       <Btn look="soft" className="w-full" onClick={() => setPicking(true)}><Plus size={18} /> Add ingredient</Btn>
       {items.length > 0 && <div><p className="mb-1 text-sm font-bold text-dim">Per serving</p><Facts n={per} /></div>}
       <Btn className="w-full" disabled={!name.trim() || !items.length} onClick={() => void save()}>Save recipe</Btn>

@@ -76,6 +76,7 @@ npm run icons        redraw the app icons
 - 84 strength exercises and 51 stretches and pilates moves with original pixel animations, plus your own
 - Side Quests: 8 follow-along plans of 6 to 12 weeks, plus quests you make yourself. Weeks wait for you, you decide when to move on, and check-ins show your progress
 - Coach with explainable rules: accept, later, dismiss, bring back
+- Four ready-made plates in My foods, added once with amounts you can change (`features/nutrition/starterMeals.ts`)
 - Food diary, 147 built-in foods, custom foods, recipes, saved meals, favourites, offline "describe your meal", barcode scan with typed and photo fallback
 - Grocery list with CSV, text and pasted import. Never logged as eaten
 - Goals (lose, maintain, grow muscle) with workout and food tips and optional daily targets

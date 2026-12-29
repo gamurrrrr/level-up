@@ -284,6 +284,7 @@ export const settings = z.object({
   ai: z.object({ enabled: z.boolean(), url: z.string(), passcode: z.string() }).default({ enabled: false, url: "", passcode: "" }),
   usdaKey: z.string().default(""),
   welcomed: z.boolean().default(false),
+  gifts: z.array(z.string()).optional(), // ready-made meals already added once, so deleted ones stay deleted
   lastBackupAt: time.optional(),
 });
 export type Settings = z.infer<typeof settings>;

@@ -1,8 +1,7 @@
 import { db } from "@/database/db";
-import type { MealName, PlannedMeal } from "@/types/schema";
+import type { DiaryEntry, MealName, PlannedMeal } from "@/types/schema";
 import type { DraftItem } from "@/services/nutrition/logic";
 import { guessCategory } from "@/services/walmart/importList";
-import { logItems } from "../nutrition/actions";
 import { toDay } from "@/utils/dates";
 import { plural, uid } from "@/utils/misc";
 import { toast } from "@/store/ui";
@@ -46,12 +45,36 @@ export const copyMeals = (rows: PlannedMeal[], to: Target) => planMeals(copiesOf
 
 /** Copies a planned meal into the food diary. Only ever runs from a button. */
 export async function atePlanned(p: PlannedMeal): Promise<void> {
-  if (p.items.length) await logItems(p.items, p.date, p.meal);
-  await db.plannedMeals.update(p.id, { eatenAt: Date.now() });
+  const now = Date.now();
+  const rows: DiaryEntry[] = p.items.map((i, n) => ({ ...i, id: uid(), date: p.date, meal: p.meal, planId: p.id, createdAt: now + n }));
+  const done = await db.transaction("rw", db.diary, db.plannedMeals, async () => {
+    if ((await db.plannedMeals.get(p.id))?.eatenAt) return false; // a double tap must not log it twice
+    await db.diary.bulkAdd(rows);
+    await db.plannedMeals.update(p.id, { eatenAt: now });
+    return true;
+  });
+  if (done) toast(rows.length ? `${p.name} is in your diary` : `${p.name} marked as eaten`, () => void uneat(p.id));
+}
+/** Takes back "I ate this": the food leaves the diary and the meal is only planned again. */
+export async function uneat(id: string): Promise<void> {
+  await db.transaction("rw", db.diary, db.plannedMeals, async () => {
+    await db.diary.filter((d) => d.planId === id).delete();
+    await db.plannedMeals.update(id, { eatenAt: undefined });
+  });
+}
+/** Removing the last food of a planned meal from the diary means it wasn't eaten after all. */
+export async function removeEntry(e: DiaryEntry): Promise<void> {
+  const plan = e.planId ? await db.plannedMeals.get(e.planId) : undefined;
+  await db.transaction("rw", db.diary, db.plannedMeals, async () => {
+    await db.diary.delete(e.id);
+    if (plan && !(await db.diary.where("date").equals(e.date).filter((d) => d.planId === plan.id).count())) await db.plannedMeals.update(plan.id, { eatenAt: undefined });
+  });
+  toast("Food removed", () => void db.transaction("rw", db.diary, db.plannedMeals, async () => { await db.diary.put(e); if (plan) await db.plannedMeals.put(plan); }));
 }
 export async function tickRow(r: ShopRow, week: string, state: "todo" | "bought" | "skip"): Promise<void> {
   const old = await db.shopItems.get(r.id);
-  await db.shopItems.put({ ...(old ?? { id: r.id, name: r.name, category: r.category, ...(r.mine ? {} : { week }), createdAt: Date.now(), ...(r.foodId ? { foodId: r.foodId } : {}) }), state });
+  if (r.extra && state === "todo") { await db.shopItems.delete(r.id); return; }
+  await db.shopItems.put({ ...(old ?? { id: r.id, name: r.name, category: r.category, ...(r.mine ? {} : { week }), createdAt: Date.now(), ...(r.foodId ? { foodId: r.foodId } : {}) }), state, ...(state === "bought" && r.total ? { amount: r.total } : {}) });
 }
 export const addShop = (name: string) => db.shopItems.add({ id: uid(), name: name.trim(), category: guessCategory(name), state: "todo", createdAt: Date.now() });
 

@@ -3,7 +3,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Copy, Heart, Plus } from "lucide-react";
 import { db } from "@/database/db";
-import { MEALS, type DiaryEntry, type Food, type MealName } from "@/types/schema";
+import { MEALS, type DiaryEntry, type Food, type MealName, type PlannedMeal } from "@/types/schema";
 import { useSettings, useToday } from "@/hooks/data";
 import { Bar, Btn, Card, CardHead, Empty, Field, LinkBtn, List, NumInput, PageHead, Row, Segments, Sheet } from "@/components/ui";
 import { DayNav } from "@/components/DayNav";
@@ -16,7 +16,8 @@ import { Facts, FoodForm, kcalText, newFood, NutrientInputs, RecipeForm } from "
 import { FoodRow } from "./FoodSearch";
 import { Groceries } from "./Groceries";
 import { GoalRow } from "../goals/GoalRow";
-import { MealPlan } from "../meals/MealPlan";
+import { MealPlan, Planned } from "../meals/MealPlan";
+import { atePlanned, removeEntry } from "../meals/actions";
 import { RecipeList } from "../recipes/Recipes";
 import { Shopping } from "../meals/Shopping";
 
@@ -39,37 +40,45 @@ function Diary() {
   const date = params.get("date") ?? today;
   const { targets } = useSettings();
   const items = useLiveQuery(async () => (await db.diary.where("date").equals(date).toArray()).sort((a, b) => a.createdAt - b.createdAt), [date]);
+  // The same planned meals as on the Meal plan tab. They only count as eaten after "I ate this".
+  const planned = useLiveQuery(async () => (await db.plannedMeals.where("date").equals(date).toArray()).filter((p) => !p.eatenAt).sort((a, b) => a.createdAt - b.createdAt), [date]);
   const [edit, setEdit] = useState<DiaryEntry | null>(null);
-  if (!items) return null;
-  const t = totals(items);
+  const [open, setOpen] = useState<PlannedMeal | null>(null);
+  if (!items || !planned) return null;
+  const future = date > today, plan = planned.flatMap((p) => p.items);
+  const t = totals(future ? [...items, ...plan] : items), both = totals([...items, ...plan]).sum;
   const missing = NUTRIENTS.filter((k) => t.unknown[k] > 0);
   return (
     <>
-      <DayNav date={date} onChange={(d) => setParams(d === today ? {} : { date: d }, { replace: true })} />
+      <DayNav future date={date} onChange={(d) => setParams(d === today ? {} : { date: d }, { replace: true })} />
       <Card>
-        <div className="flex items-end justify-between"><p><span className="font-pixel text-4xl">{num(t.sum.kcal)}</span> <span className="text-dim">{targets.kcal ? `of ${num(targets.kcal)} ` : ""}kcal</span></p></div>
+        <div className="flex items-end justify-between"><p><span className="font-pixel text-4xl">{num(t.sum.kcal)}</span> <span className="text-dim">{targets.kcal ? `of ${num(targets.kcal)} ` : ""}kcal{future ? " planned" : ""}</span></p></div>
+        {!future && plan.length > 0 && <p className="mt-1 text-sm text-dim">Eaten so far. With your planned meals: about {num(both.kcal)} kcal, {num(both.protein)} g protein.</p>}
         {targets.kcal && <div className="mt-2"><Bar label="Calories" value={t.sum.kcal} max={targets.kcal} blocks={22} /></div>}
         <div className="mt-4 grid grid-cols-2 gap-x-5 gap-y-3">{(["protein", "carbs", "fat", "fibre"] as const).map((k) => <div key={k}><p className="mb-1 flex justify-between text-sm"><b>{NUTRIENT_LABEL[k]}</b><span className="tabular-nums">{num(t.sum[k])}{targets[k] ? <span className="text-dim"> / {num(targets[k]!)}</span> : ""} g</span></p>{targets[k] ? <Bar label={NUTRIENT_LABEL[k]} value={t.sum[k]} max={targets[k]!} blocks={12} color={COLOR[k]} /> : null}</div>)}</div>
         {missing.length > 0 && <p className="mt-3 text-xs text-dim">Some foods don't list {missing.map((k) => NUTRIENT_LABEL[k].toLowerCase()).join(", ")}, so the real total is higher.</p>}
         {!targets.kcal && !targets.protein && <LinkBtn to="/goal" look="ghost" className="mt-1 -ml-2.5 text-sm">Set a goal and daily targets</LinkBtn>}
       </Card>
       <GoalRow />
-      {MEALS.map((m) => <MealCard key={m} meal={m} date={date} items={items.filter((i) => i.meal === m)} onEdit={setEdit} />)}
+      {MEALS.map((m) => <MealCard key={m} meal={m} date={date} items={items.filter((i) => i.meal === m)} planned={planned.filter((p) => p.meal === m)} onEdit={setEdit} onOpen={setOpen} />)}
       <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit?.name ?? ""}>{edit && <EntryForm key={edit.id} entry={edit} onClose={() => setEdit(null)} />}</Sheet>
+      <Sheet open={!!open} onClose={() => setOpen(null)} title={open?.name ?? ""}>{open && <Planned p={open} onClose={() => setOpen(null)} />}</Sheet>
     </>
   );
 }
-function MealCard({ meal, date, items, onEdit }: { meal: MealName; date: string; items: DiaryEntry[]; onEdit: (e: DiaryEntry) => void }) {
+function MealCard({ meal, date, items, planned, onEdit, onOpen }: { meal: MealName; date: string; items: DiaryEntry[]; planned: PlannedMeal[]; onEdit: (e: DiaryEntry) => void; onOpen: (p: PlannedMeal) => void }) {
+  const today = useToday();
   const [naming, setNaming] = useState<string | null>(null);
   const before = useLiveQuery(() => db.diary.where("[date+meal]").equals([addDays(date, -1), meal]).toArray(), [date, meal]);
-  const strip = (e: DiaryEntry) => { const { id: _i, date: _d, meal: _m, createdAt: _c, ...x } = e; return x; };
+  const strip = (e: DiaryEntry) => { const { id: _i, date: _d, meal: _m, createdAt: _c, planId: _p, ...x } = e; return x; };
   const save = async () => { const id = uid(); await db.savedMeals.add({ id, name: naming!.trim(), items: items.map(strip), createdAt: Date.now() }); setNaming(null); toast("Meal saved. Find it under Add food."); };
   return (
     <Card>
       <CardHead title={MEAL_LABEL[meal]} right={<>{items.length > 0 && <span className="text-sm text-dim">{num(totals(items).sum.kcal)} kcal</span>}<LinkBtn to={`/nutrition/add?date=${date}&meal=${meal}`} look="soft" className="size-11 px-0"><Plus size={20} aria-label={`Add to ${meal}`} /></LinkBtn></>} />
       <List>{items.map((i) => { const n = scale(pickNutrients(i), i.qty); return <Row key={i.id} onClick={() => onEdit(i)} title={i.name} sub={<>{i.servingGrams && (i.qty * 4) % 1 ? `${num(i.qty * i.servingGrams)} g` : `${num(i.qty, 2)} x ${i.servingLabel}`}{i.brand ? `, ${i.brand}` : ""}{i.estimated && <span className="ml-1.5 rounded bg-raised px-1.5 text-xs text-peach">estimate</span>}</>} right={<span className="flex-none text-right text-sm"><b>{n.kcal === null ? "?" : num(n.kcal)}</b> <span className="text-dim">kcal</span><span className="block text-xs text-dim">{n.protein === null ? "?" : num(n.protein)} g protein</span></span>} />; })}</List>
+      {planned.length > 0 && <List>{planned.map((p) => { const n = totals(p.items); return <div key={p.id} className="flex items-center gap-2"><button type="button" onClick={() => onOpen(p)} className="min-h-14 min-w-0 flex-1 py-2 text-left"><span className="block font-bold break-words">{p.name}</span><span className="block text-sm text-dim"><span className="mr-1.5 rounded bg-raised px-1.5 text-xs text-main">planned</span>{p.scale === 0 ? "leftovers, " : ""}{p.items.length > 0 && n.unknown.kcal === 0 ? `about ${num(n.sum.kcal)} kcal` : ""}</span></button>{date <= today && <Btn look="soft" className="min-h-11 flex-none px-3 text-sm" aria-label={`I ate ${p.name}`} onClick={() => void atePlanned(p)}>I ate this</Btn>}</div>; })}</List>}
       <div className="flex flex-wrap gap-x-2">
-        {!items.length && !!before?.length && <Btn look="ghost" className="-ml-2.5 text-sm" onClick={() => void logItems(before.map(strip), date, meal)}><Copy size={15} /> Copy from the day before</Btn>}
+        {!items.length && !planned.length && !!before?.length && <Btn look="ghost" className="-ml-2.5 text-sm" onClick={() => void logItems(before.map(strip), date, meal)}><Copy size={15} /> Copy from the day before</Btn>}
         {items.length > 1 && <Btn look="ghost" className="-ml-2.5 text-sm" onClick={() => setNaming(`My ${MEAL_LABEL[meal].toLowerCase()}`)}><Heart size={15} /> Save as a meal</Btn>}
       </div>
       <Sheet open={naming !== null} onClose={() => setNaming(null)} title="Save this meal" foot={<Btn disabled={!naming?.trim()} onClick={() => void save()}>Save meal</Btn>}><Field label="Name"><input className="field" value={naming ?? ""} onChange={(e) => setNaming(e.target.value)} /></Field></Sheet>
@@ -85,7 +94,7 @@ function EntryForm({ entry, onClose }: { entry: DiaryEntry; onClose: () => void 
       <Facts n={scale(pickNutrients(e), e.qty)} />
       <Segments label="Meal" value={e.meal} onChange={(meal) => set({ ...e, meal })} options={MEALS.map((m) => ({ id: m, name: MEAL_LABEL[m] }))} />
       {more ? <><p className="text-sm text-dim">Numbers for one serving:</p><NutrientInputs value={pickNutrients(e)} onChange={(n) => set({ ...e, ...n })} /></> : <Btn look="ghost" className="-ml-2.5 text-sm" onClick={() => setMore(true)}>Correct the nutrition numbers</Btn>}
-      <div className="flex gap-2"><Btn look="danger" onClick={() => { void db.diary.delete(e.id); onClose(); toast("Food removed", () => void db.diary.put(entry)); }}>Remove</Btn><Btn className="flex-1" onClick={() => { void db.diary.put(e); onClose(); }}>Save</Btn></div>
+      <div className="flex gap-2"><Btn look="danger" onClick={() => { void removeEntry(entry); onClose(); }}>Remove</Btn><Btn className="flex-1" onClick={() => { void db.diary.put(e); onClose(); }}>Save</Btn></div>
     </>
   );
 }

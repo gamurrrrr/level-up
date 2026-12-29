@@ -1,16 +1,17 @@
 /** The week's meals. A plan is only a plan: the food diary changes when you tap "I ate this". */
 import { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
+import { Link } from "react-router-dom";
 import { Check, ChevronLeft, ChevronRight, ListChecks, Plus, Sparkles } from "lucide-react";
 import { db } from "@/database/db";
 import { MEALS, type MealName, type PlannedMeal } from "@/types/schema";
 import { useSettings, useToday } from "@/hooks/data";
-import { Btn, Card, CardHead, Field, IconBtn, LinkBtn, List, Row, Segments, Sheet } from "@/components/ui";
+import { Btn, Card, CardHead, Field, IconBtn, LinkBtn, List, NumInput, Row, Segments, Sheet } from "@/components/ui";
 import { addDays, midDay, niceDay, shortDay, weekStart } from "@/utils/dates";
 import { cx, num, plural } from "@/utils/misc";
 import { totals } from "@/services/nutrition/logic";
 import { MEAL_LABEL } from "../nutrition/actions";
-import { atePlanned, moveMeals, planMeals, removeMeals } from "./actions";
+import { atePlanned, moveMeals, planMeals, removeMeals, uneat } from "./actions";
 import { IDEA_BY_ID, ideaItems } from "./ideas";
 import { IdeaDetails } from "./Ideas";
 import { AddMeals, SelectBar, TickRow } from "./Batch";
@@ -21,13 +22,16 @@ export function MealPlan() {
   const [start, setStart] = useState(weekStart(today));
   const days = weekDays(start);
   const planned = useLiveQuery(() => db.plannedMeals.where("date").between(days[0], days[6], true, true).toArray(), [start]);
+  const diary = useLiveQuery(() => db.diary.where("date").between(days[0], days[6], true, true).toArray(), [start]);
   const [adding, setAdding] = useState<string[] | null>(null);
   const [open, setOpen] = useState<PlannedMeal | null>(null);
   const [helping, setHelping] = useState(false);
   /** The ticked meals while selecting, or null when not selecting. */
   const [ticked, setTicked] = useState<string[] | null>(null);
-  if (!planned) return null;
-  const shown = days.filter((d) => d >= today || planned.some((p) => p.date === d));
+  if (!planned || !diary) return null;
+  /** Food logged on its own, so not through a planned meal. Older logs have no link to their plan, so those are matched by name. */
+  const alsoAte = (d: string) => diary.filter((e) => e.date === d && !e.planId && !planned.some((p) => p.eatenAt && p.date === d && p.meal === e.meal && p.items.some((i) => i.name === e.name)));
+  const shown = days.filter((d) => d >= today || planned.some((p) => p.date === d) || alsoAte(d).length > 0);
   const free = days.filter((d) => d >= today);
   const chosen = planned.filter((p) => ticked?.includes(p.id));
   const go = (to: string) => { setStart(to); if (ticked) setTicked([]); };
@@ -48,10 +52,12 @@ export function MealPlan() {
               const eaten = p.eatenAt ? <span className="flex flex-none items-center gap-1 text-sm font-bold text-mint"><Check size={16} /> Eaten</span> : null;
               return ticked ? <TickRow key={p.id} on={ticked.includes(p.id)} onChange={() => toggle([p.id])} title={p.name} sub={sub} right={eaten} /> : <Row key={p.id} onClick={() => setOpen(p)} title={p.name} sub={sub} {...(eaten ? { right: eaten } : {})} />;
             })}</List> : <p className="text-sm text-dim">Nothing planned.</p>}
+            {!ticked && alsoAte(d).length > 0 && <Link to={`/nutrition?date=${d}`} className="mt-2 block border-t-2 border-line pt-2 text-sm text-dim">Also in your diary: {alsoAte(d).map((e) => e.name).join(", ")}</Link>}
           </Card>
         );
       })}
-      <p className="text-xs text-dim">Planned meals don't count as eaten. Open one and tap "I ate this" to add it to your diary.</p>
+      {!ticked && planned.some((p) => p.date >= today && !p.eatenAt) && <LinkBtn to={`/nutrition/shopping?for=${start}`} look="soft" className="w-full">Shopping list for these meals</LinkBtn>}
+      <p className="text-xs text-dim">These meals also show in your diary, marked as planned. They count as eaten once you tap "I ate this".</p>
       {ticked && <SelectBar rows={chosen} week={start} onDone={() => setTicked(null)} />}
       <Sheet open={!!open} onClose={() => setOpen(null)} title={open?.name ?? ""}>{open && <Planned p={open} onClose={() => setOpen(null)} />}</Sheet>
       {adding && <AddMeals week={start} first={adding} onClose={() => setAdding(null)} />}
@@ -59,17 +65,21 @@ export function MealPlan() {
     </>
   );
 }
-function Planned({ p, onClose }: { p: PlannedMeal; onClose: () => void }) {
+export function Planned({ p, onClose }: { p: PlannedMeal; onClose: () => void }) {
   const today = useToday();
   const groceries = useLiveQuery(() => db.groceries.toArray(), []);
   const idea = p.ideaId ? IDEA_BY_ID.get(p.ideaId) : undefined;
+  const linked = useLiveQuery(() => db.diary.where("date").equals(p.date).filter((d) => d.planId === p.id).count(), [p.id]);
+  const [items, setItems] = useState(p.items);
+  const amount = (n: number, qty: number) => { const next = items.map((i, k) => (k === n ? { ...i, qty } : i)); setItems(next); void db.plannedMeals.update(p.id, { items: next }); };
   const m = idea && groceries ? matchIdeas(groceries, { avoid: [], goal: null }).find((x) => x.idea.id === idea.id) : undefined;
   return (
     <>
       <p className="text-dim">{MEAL_LABEL[p.meal]}, {midDay(p.date, today)}</p>
-      {p.eatenAt ? <p className="font-bold text-mint">Eaten{p.items.length ? " and in your diary" : ""}</p> : p.date <= today && <Btn className="w-full" onClick={() => { void atePlanned(p); onClose(); }}><Check size={18} /> I ate this</Btn>}
+      {p.eatenAt ? <p className="font-bold text-mint">Eaten{p.items.length ? " and in your diary" : ""}</p> : p.date <= today && <Btn className="w-full" onClick={() => { void atePlanned({ ...p, items }); onClose(); }}><Check size={18} /> I ate this</Btn>}
+      {p.eatenAt && (!!linked || !p.items.length) && <Btn look="soft" className="w-full" onClick={() => { void uneat(p.id); onClose(); }}>I didn't eat this after all</Btn>}
       {p.recipeId && <LinkBtn to={`/recipes/${p.recipeId}`} look="soft" className="w-full">Open the recipe</LinkBtn>}
-      {!m && !p.recipeId && p.items.length > 0 && <List>{p.items.map((i, n) => <Row key={n} title={i.name} sub={`${num(i.qty, 2)} x ${i.servingLabel}`} />)}</List>}
+      {!m && !p.recipeId && p.items.length > 0 && <List>{items.map((i, n) => p.eatenAt ? <Row key={n} title={i.name} sub={`${num(i.qty, 2)} x ${i.servingLabel}`} /> : <div key={n} className="flex items-center gap-3 py-2"><span className="min-w-0 flex-1"><span className="block font-bold break-words">{i.name}</span><span className="block text-sm text-dim">How many? One is {i.servingLabel}</span></span><div className="w-20 flex-none"><NumInput aria-label={`Amount of ${i.name}`} value={i.qty} onChange={(v) => v && amount(n, v)} /></div></div>)}</List>}
       {!p.eatenAt && <Field label="Move to another day"><input type="date" className="field" value={p.date} onChange={(e) => { if (e.target.value) { void moveMeals([p], { date: e.target.value, keepGaps: false, meal: null }); onClose(); } }} /></Field>}
       <Btn look="danger" className="w-full" onClick={() => { void removeMeals([p]); onClose(); }}>Take off the plan</Btn>
       {m && <IdeaDetails m={m} meal={p.meal} onClose={onClose} />}

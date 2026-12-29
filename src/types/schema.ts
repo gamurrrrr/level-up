@@ -117,12 +117,12 @@ export type MealName = z.infer<typeof mealName>;
 export const diaryEntry = nutrients.extend({
   id, date: day, meal: mealName, foodId: id.optional(), name: z.string(), brand: z.string().optional(),
   qty: z.number().positive(), servingLabel: z.string(), servingGrams: amount.optional(),
-  estimated: z.boolean().optional(), createdAt: time,
+  estimated: z.boolean().optional(), planId: id.optional(), createdAt: time, // planId: the planned meal this came from
 });
 /** Nutrients on a diary entry are for ONE serving. Multiply by qty for the total. */
 export type DiaryEntry = z.infer<typeof diaryEntry>;
 
-export const savedMeal = z.object({ id, name: z.string().min(1), items: z.array(diaryEntry.omit({ id: true, date: true, meal: true, createdAt: true })), createdAt: time });
+export const savedMeal = z.object({ id, name: z.string().min(1), items: z.array(diaryEntry.omit({ id: true, date: true, meal: true, planId: true, createdAt: true })), createdAt: time });
 export type SavedMeal = z.infer<typeof savedMeal>;
 
 export const grocery = z.object({
@@ -151,11 +151,11 @@ export type Recipe = z.infer<typeof recipe>;
 export const plannedMeal = z.object({
   id, date: day, meal: mealName, name: z.string().min(1).max(200), ideaId: id.optional(), recipeId: id.optional(),
   scale: z.number().min(0).max(50).optional(), // how many times the ingredients are needed; 0 means leftovers from an earlier day
-  items: z.array(diaryEntry.omit({ id: true, date: true, meal: true, createdAt: true })), eatenAt: time.optional(), createdAt: time,
+  items: z.array(diaryEntry.omit({ id: true, date: true, meal: true, planId: true, createdAt: true })), eatenAt: time.optional(), createdAt: time,
 });
 export type PlannedMeal = z.infer<typeof plannedMeal>;
 /** Something on the shopping list: added by hand, or an item from the meal plan that you ticked or hid. */
-export const shopItem = z.object({ id, name: z.string().min(1).max(200), category: z.string(), week: day.optional(), foodId: id.optional(), state: z.enum(["todo", "bought", "skip"]), createdAt: time });
+export const shopItem = z.object({ id, name: z.string().min(1).max(200), category: z.string(), week: day.optional(), foodId: id.optional(), state: z.enum(["todo", "bought", "skip"]), amount: z.string().optional(), createdAt: time }); // amount: how much the plan needed when you ticked it
 export type ShopItem = z.infer<typeof shopItem>;
 /** A weekly reset. The id is the Monday of the week it plans. */
 export const weekReset = z.object({

@@ -1,8 +1,10 @@
 /** Picks meal ideas and works out the shopping list. No guessing in secret: every score can be explained in words. */
-import type { AvoidTag, GoalKind, Grocery, MealName, PlannedMeal, Recipe, ShopItem } from "@/types/schema";
+import type { AvoidTag, Food, GoalKind, Grocery, MealName, PlannedMeal, Recipe, ShopItem } from "@/types/schema";
 import { addDays, weekStart } from "@/utils/dates";
 import { guessCategory } from "@/services/walmart/importList";
 import { coreKey, foodsIn, inPantry, Sum } from "../recipes/match";
+import { COMMON_FOODS } from "@/services/nutrition/common";
+import type { DraftItem } from "@/services/nutrition/logic";
 import { BUY, IDEAS, ideaTags, ideaTotals, type Idea } from "./ideas";
 
 const clean = (s: string) => ` ${s.toLowerCase().normalize("NFKD").replace(/[^a-z ]/g, " ").split(/\s+/).filter(Boolean).join(" ")} `;
@@ -46,11 +48,32 @@ export function goalFit(idea: Idea, goal: GoalKind | null): { score: number; rea
 
 export interface Need { key: string; name: string; category: string; uses: string[]; sum: Sum }
 export interface AtHome { name: string; as: string; uses: string[]; need: string; check: boolean }
+const COMMON_BY_NAME = new Map(COMMON_FOODS.map((f) => [f.name.toLowerCase(), f]));
+/**
+ * What goes into one plate of a food mix from My foods. Amounts are read from the ingredient's name, like "Mushrooms (60 g)".
+ * An ingredient without an amount we can read is still listed, just without a number.
+ */
+export function mixParts(mix: Food): { name: string; unit: string; n: number; known?: Food }[] {
+  const per = 1 / (mix.recipe?.servings ?? 1);
+  return (mix.recipe?.items ?? []).filter((i) => i.qty > 0).flatMap((i) => {
+    const known = COMMON_BY_NAME.get(i.name.toLowerCase());
+    if (known) return [{ name: known.name, unit: "g", n: i.qty * per, known }];
+    const inside = i.name.match(/\(([^)]*)\)/)?.[1] ?? "", bare = i.name.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
+    const cooked = /, cooked\b/i.test(bare), name = bare.replace(/,? (?:baked|cooked)$/i, "").replace(/^(?:raw|roasted) /i, "").replace(/^./, (c) => c.toUpperCase());
+    const count = inside.match(/^(\d+)\s*(?:,|$)/), size = inside.match(/(\d+\/\d+|\d+(?:\.\d+)?)\s*(g|ml|tbsp|tsp|cup)s?\b/i);
+    const [a, b] = (count?.[1] ?? size?.[1] ?? "0").split("/").map(Number);
+    const n = (a / (b || 1)) * i.qty * per, unit = count ? "" : `${(size?.[2] ?? "g").toLowerCase()}${cooked ? " once cooked" : ""}`;
+    // The app's own meals group small things, like "Lemon juice, cilantro and spices". Split those into things you can buy.
+    if (!n && mix.id.startsWith("gift-")) return name.replace(/ for the .*$/, "").split(/, | and /).filter((x) => !/^(spices|herbs)$/i.test(x)).map((x) => ({ name: x[0].toUpperCase() + x.slice(1), unit: "g", n: 0 }));
+    return [{ name, unit, n }];
+  });
+}
 /**
  * What the planned meals need, minus your pantry.
  * Skipped: meals you already ate, and leftovers (their food was counted on the cooking day).
  */
-export function shoppingPlan(planned: PlannedMeal[], groceries: Grocery[], recipes: Recipe[] = []): { needs: Need[]; home: AtHome[] } {
+export function shoppingPlan(planned: PlannedMeal[], groceries: Grocery[], recipes: Recipe[] = [], foods: Food[] = []): { needs: Need[]; home: AtHome[] } {
+  const mixes = new Map(foods.filter((f) => f.recipe?.items.length).map((f) => [f.id, f]));
   const all = new Map<string, Need & { pantry?: Grocery | undefined }>();
   const want = (key: string, name: string, category: string, meal: string, pantry: Grocery | undefined) => {
     // "Milk" from an idea and "milk" from a recipe belong on one line.
@@ -61,6 +84,11 @@ export function shoppingPlan(planned: PlannedMeal[], groceries: Grocery[], recip
     all.set(id, n);
     return n.sum;
   };
+  const buy = (i: Pick<DraftItem, "name" | "foodId" | "servingGrams" | "qty">, meal: string, times: number) => {
+    const key = i.foodId?.startsWith("usda-") ? i.foodId.slice(5) : "", b = BUY[key];
+    const g = b ? haveIngredient(key, groceries) : groceries.find((x) => atHome(x) && ((i.foodId && x.foodId === i.foodId) || clean(x.name) === clean(i.name)));
+    want(b ? key : i.foodId ?? clean(i.name).trim(), b?.name ?? i.name, b?.category ?? "Other", meal, g).put(key.endsWith("-cooked") ? "g once cooked" : "g", Math.round((i.servingGrams ?? 0) * i.qty * times));
+  };
   for (const p of planned) {
     const times = p.scale ?? 1;
     if (p.eatenAt || !times) continue;
@@ -69,9 +97,12 @@ export function shoppingPlan(planned: PlannedMeal[], groceries: Grocery[], recip
       continue;
     }
     for (const i of p.items) {
-      const key = i.foodId?.startsWith("usda-") ? i.foodId.slice(5) : "", b = BUY[key];
-      const g = b ? haveIngredient(key, groceries) : groceries.find((x) => atHome(x) && ((i.foodId && x.foodId === i.foodId) || clean(x.name) === clean(i.name)));
-      want(b ? key : i.foodId ?? clean(i.name).trim(), b?.name ?? i.name, b?.category ?? "Other", p.name, g).put(key.endsWith("-cooked") ? "g once cooked" : "g", Math.round((i.servingGrams ?? 0) * i.qty * times));
+      const mix = i.foodId ? mixes.get(i.foodId) : undefined;
+      if (!mix) { buy(i, p.name, times); continue; }
+      for (const part of mixParts(mix)) {
+        if (part.known) buy({ name: part.known.name, foodId: part.known.id, qty: part.n * i.qty, ...(part.known.servingGrams ? { servingGrams: part.known.servingGrams } : {}) }, p.name, times);
+        else want(coreKey(part.name), part.name, guessCategory(part.name), p.name, inPantry(part.name, groceries)).put(part.unit, part.n * i.qty * times);
+      }
     }
   }
   const needs: Need[] = [], home: AtHome[] = [];
@@ -86,18 +117,32 @@ export function shoppingPlan(planned: PlannedMeal[], groceries: Grocery[], recip
   const sort = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
   return { needs: needs.sort((a, b) => a.category.localeCompare(b.category) || sort(a, b)), home: home.sort((a, b) => Number(b.check) - Number(a.check) || sort(a, b)) };
 }
-export const shoppingNeeds = (planned: PlannedMeal[], groceries: Grocery[], recipes: Recipe[] = []): Need[] => shoppingPlan(planned, groceries, recipes).needs;
-export interface ShopRow { id: string; name: string; category: string; amount?: string; note?: string; bought: boolean; mine: boolean; foodId?: string }
-/** Plan needs and things you typed in yourself, as one list. */
-export function shopRows(needs: Need[], saved: ShopItem[], week: string): ShopRow[] {
-  const byKey = new Map(saved.filter((s) => s.week === week).map((s) => [s.id, s]));
+export const shoppingNeeds = (planned: PlannedMeal[], groceries: Grocery[], recipes: Recipe[] = [], foods: Food[] = []): Need[] => shoppingPlan(planned, groceries, recipes, foods).needs;
+export interface ShopRow { id: string; name: string; category: string; amount?: string; note?: string; bought: boolean; mine: boolean; foodId?: string; total?: string; extra?: boolean }
+/**
+ * Plan needs and things you typed in yourself, as one list. It is worked out again every time the plan changes.
+ * all: what the whole week needs, with eaten meals and the pantry left in. A tick remembers that amount, so if you plan more later,
+ * the item comes back with only what is still missing. Bought things that the plan no longer needs stay visible.
+ */
+export function shopRows(needs: Need[], saved: ShopItem[], week: string, all: Need[] = needs): ShopRow[] {
+  const mineToo = saved.filter((s) => s.week === week);
+  const savedFor = (n: Need) => mineToo.find((s) => s.id === shopId(week, n.key)) ?? mineToo.find((s) => coreKey(s.name) === coreKey(n.name));
   const auto = needs.flatMap((n): ShopRow[] => {
-    const s = byKey.get(shopId(week, n.key));
-    return s?.state === "skip" ? [] : [{ id: shopId(week, n.key), name: n.name, category: n.category, amount: n.sum.text(), note: `For ${n.uses.join(", ")}`, bought: s?.state === "bought", mine: false, ...(BUY[n.key] ? { foodId: `usda-${n.key}` } : {}) }];
+    const s = savedFor(n), sum = all.find((a) => a.key === n.key || coreKey(a.name) === coreKey(n.name))?.sum ?? n.sum, total = sum.text();
+    if (s?.state === "skip") return [];
+    const row: ShopRow = { id: s?.id ?? shopId(week, n.key), name: n.name, category: n.category, amount: n.sum.text(), total, note: `For ${n.uses.join(", ")}`, bought: s?.state === "bought", mine: false, ...(BUY[n.key] ? { foodId: `usda-${n.key}` } : {}) };
+    if (!row.bought || !s?.amount || s.amount === total) return [row];
+    const more = sum.minus(s.amount);
+    if (more === "enough") return [row];
+    return [{ ...row, bought: false, ...(more === "check" ? {} : { amount: `${more.text()} more` }), note: `You ticked ${s.amount}, and your plan needs ${total || "more"} now` }];
   });
+  const known = new Set(all.flatMap((n) => { const s = savedFor(n); return s ? [s.id] : []; }));
+  const extra = mineToo.filter((s) => s.state === "bought" && !known.has(s.id)).map((s): ShopRow => ({ id: s.id, name: s.name, category: s.category, bought: true, mine: false, extra: true, note: "You bought this, but your plan doesn't need it now", ...(s.foodId ? { foodId: s.foodId } : {}) }));
   const mine = saved.filter((s) => !s.week && s.state !== "skip").map((s): ShopRow => ({ id: s.id, name: s.name, category: s.category, bought: s.state === "bought", mine: true, ...(s.foodId ? { foodId: s.foodId } : {}) }));
-  return [...auto, ...mine].sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
+  return [...auto, ...extra, ...mine].sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
 }
+/** Plan items you took off this week's list that the plan still needs. */
+export const hiddenRows = (needs: Need[], saved: ShopItem[], week: string): ShopItem[] => saved.filter((s) => s.week === week && s.state === "skip" && needs.some((n) => s.id === shopId(week, n.key) || coreKey(s.name) === coreKey(n.name)));
 export const shopId = (week: string, key: string) => `${week}:${key}`;
 
 /** A dinner (or other meal) for each empty day. Uses what you have first, and doesn't repeat within the week if it can. */

@@ -17,7 +17,7 @@ export function totals(items: (Nutrients & { qty: number })[]): Totals {
   for (const i of items) for (const k of NUTRIENTS) { const v = i[k]; if (v === null) t.unknown[k]++; else t.sum[k] += v * i.qty; }
   return t;
 }
-export type DraftItem = Omit<DiaryEntry, "id" | "date" | "meal" | "createdAt">;
+export type DraftItem = Omit<DiaryEntry, "id" | "date" | "meal" | "planId" | "createdAt">;
 export const foodToDraft = (f: Food, qty = 1): DraftItem => ({
   ...pickNutrients(f), foodId: f.id, name: f.name, qty, servingLabel: f.servingLabel,
   ...(f.brand ? { brand: f.brand } : {}), ...(f.servingGrams ? { servingGrams: f.servingGrams } : {}),

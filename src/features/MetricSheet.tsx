@@ -3,7 +3,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "@/database/db";
 import type { MetricKind } from "@/types/schema";
 import { useSettings, useToday } from "@/hooks/data";
-import { Btn, Field, NumInput, Sheet } from "@/components/ui";
+import { Btn, Field, LinkBtn, NumInput, Sheet } from "@/components/ui";
 import { fromKg, num, toKg, type Unit } from "@/utils/misc";
 import { midDay } from "@/utils/dates";
 import { toast } from "@/store/ui";
@@ -29,7 +29,7 @@ function Form({ kind, onClose }: { kind: MetricKind; onClose: () => void }) {
     <>
       <Field label={`${METRIC_NAME[kind]} (${u})`} hint={last ? `Last: ${num(showMetric(kind, last.value, unit), 1)} ${u}, ${midDay(last.date)}` : undefined}><NumInput whole={kind === "steps"} value={value} onChange={setValue} /></Field>
       <Field label="Day"><input type="date" className="field" value={date} max={today} onChange={(e) => e.target.value && setDate(e.target.value)} /></Field>
-      {kind === "steps" && <p className="text-sm text-dim">Web apps cannot read Apple Health, so copy the number from your Health app.</p>}
+      {kind === "steps" && <LinkBtn to="/progress/garmin" look="soft" className="w-full">Get them from my Garmin watch</LinkBtn>}
       <Btn className="w-full" disabled={!value} onClick={async () => { await saveMetric(kind, store(kind, value!, unit), date); toast("Saved"); onClose(); }}>Save</Btn>
     </>
   );

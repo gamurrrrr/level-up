@@ -41,6 +41,7 @@ import { UpdateBanner } from "./UpdateBanner";
 
 // These bring big helper libraries (charts, camera), so they load only when needed.
 const ExercisePage = lazy(() => import("@/features/workouts/ExercisePage").then((m) => ({ default: m.ExercisePage })));
+const GarminPage = lazy(() => import("@/features/steps/GarminPage").then((m) => ({ default: m.GarminPage })));
 const ProgressPage = lazy(() => import("@/features/progress/ProgressPage").then((m) => ({ default: m.ProgressPage })));
 const ScanPage = lazy(() => import("@/features/nutrition/ScanPage").then((m) => ({ default: m.ScanPage })));
 
@@ -92,6 +93,7 @@ function Shell() {
             <Route path="/selfcare" element={<SelfCarePage />} />
             <Route path="/selfcare/:tab" element={<SelfCarePage />} />
             <Route path="/progress" element={<ProgressPage />} />
+            <Route path="/progress/garmin" element={<GarminPage />} />
             <Route path="/progress/:tab" element={<ProgressPage />} />
             <Route path="/goal" element={<GoalPage />} />
             <Route path="/reset" element={<ResetPage />} />

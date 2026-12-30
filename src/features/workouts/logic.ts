@@ -62,6 +62,36 @@ function compareWithPast(now: HistoryPoint, past: HistoryPoint[], exerciseId: st
   }
   return null;
 }
+const point = (sets: SetEntry[], tracking: SessionExercise["tracking"], target: SessionExercise["target"]): HistoryPoint => {
+  const maxes = sets.map((x) => estimate1RM(x.weight, x.reps)).filter((x): x is number => x !== null);
+  return { sessionId: "", date: "", startedAt: 0, sets, tracking, target, topWeight: Math.max(...sets.map((x) => x.weight ?? 0)), topReps: Math.max(...sets.map((x) => x.reps ?? 0)), best1RM: maxes.length ? Math.max(...maxes) : null, volume: 0 };
+};
+/**
+ * Which sets of the running workout beat everything before them, by set id. It is worked out from the sets each time,
+ * so fixing a typo or unticking a set takes a wrong record away again. The rules are the same as on the summary.
+ */
+export function liveRecords(exercises: SessionExercise[], past: Map<string, HistoryPoint[]>): Map<string, PersonalRecord> {
+  const out = new Map<string, PersonalRecord>();
+  for (const id of new Set(exercises.map((e) => e.exerciseId))) {
+    const mine = exercises.filter((e) => e.exerciseId === id), before = past.get(id) ?? [];
+    if (!before.length) continue;
+    const sets = mine.flatMap(workSets).sort((a, b) => (a.doneAt ?? 0) - (b.doneAt ?? 0));
+    sets.forEach((x, i) => {
+      const earlier = sets.slice(0, i), p = (s: SetEntry[]) => point(s, mine[0].tracking, mine[0].target);
+      const r = compareWithPast(p([x]), earlier.length ? [...before, p(earlier)] : before, id, mine[0].name);
+      if (r) out.set(x.id, r);
+    });
+  }
+  return out;
+}
+/** Your best set so far: the heaviest one (with the most reps at that weight), or the most reps or seconds without weight. */
+export function bestSet(past: HistoryPoint[]): { set: SetEntry; date: string } | null {
+  const all = past.flatMap((p) => p.sets.map((set) => ({ set, date: p.date })));
+  return all.sort((a, b) => (b.set.weight ?? 0) - (a.set.weight ?? 0) || (b.set.reps ?? 0) - (a.set.reps ?? 0))[0] ?? null;
+}
+/** How long a workout took, in milliseconds, without the pauses. It stands still while paused. */
+export const activeTime = (s: Pick<Session, "startedAt" | "finishedAt" | "pausedAt" | "pausedMs">, now = Date.now()): number => Math.max(0, (s.finishedAt ?? s.pausedAt ?? now) - s.startedAt - (s.pausedMs ?? 0));
+
 /** Records set in this session compared with everything before it. */
 export function findRecords(target: Session, all: Session[]): PersonalRecord[] {
   const before = all.filter((s) => s.status === "done" && s.id !== target.id && s.startedAt < target.startedAt);
@@ -140,7 +170,7 @@ export function weekPlan(p: Program, sessions: Session[], today: string): PlanDa
   const used = new Set<string>();
   return p.schedule.map((day, i) => {
     const date = addDays(start, i);
-    const session = day.type !== "workout" ? undefined : sessions.find((s) => s.status === "done" && !used.has(s.id) && s.programId === p.id && s.templateId === day.templateId && weekStart(s.date) === start && s.date >= date && s.date < nextSame(p, i, start));
+    const session = day.type !== "workout" ? undefined : sessions.find((s) => s.status === "done" && !used.has(s.id) && s.programId === p.id && s.startedAt >= (p.restartedAt ?? 0) && s.templateId === day.templateId && weekStart(s.date) === start && s.date >= date && s.date < nextSame(p, i, start));
     if (session) used.add(session.id);
     const state = session ? "done" : p.startDate && date < p.startDate ? "before" : date === today ? "today" : date > today ? "ahead" : "open";
     return { date, day, ...(session ? { session } : {}), state };

@@ -2,24 +2,26 @@
 import { memo, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
-import { ArrowDown, ArrowUp, Check, ChevronDown, Info, MoreHorizontal, Play, Plus, Repeat2, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronDown, Info, MoreHorizontal, Pause, Play, Plus, Repeat2, Trash2 } from "lucide-react";
 import { db } from "@/database/db";
 import type { Exercise, Session, SessionExercise, SetEntry } from "@/types/schema";
 import { useActiveSession, useDoneSessions, useExercises, useNow, useSettings } from "@/hooks/data";
 import { useKeepAwake } from "@/hooks/device";
 import { Bar, Btn, Card, Confirm, Empty, Field, IconBtn, LinkBtn, NumInput, Sheet, Stepper, Toggle } from "@/components/ui";
 import { DemoCanvas } from "@/pixel/Px";
-import { clock, midDay } from "@/utils/dates";
+import { clock, midDay, shortDay } from "@/utils/dates";
 import { cx, fromKg, move, plural, safeUrl, toKg, type Unit } from "@/utils/misc";
 import { toast, useRest } from "@/store/ui";
 import { playTune, unlockSound } from "@/utils/sound";
 import { CoachBox } from "../coach/CoachBox";
 import { refreshInsights } from "../coach/store";
-import { discardSession, editSession, editSessionExercise, finishSession } from "./actions";
-import { blankSet, defaultPlan, exerciseHistory, phaseFor, repRange, toSessionExercise, type HistoryPoint } from "./logic";
+import { discardSession, editSession, editSessionExercise, finishSession, pauseSession, resumeSession } from "./actions";
+import { activeTime, bestSet, blankSet, defaultPlan, exerciseHistory, liveRecords, phaseFor, repRange, toSessionExercise, type HistoryPoint, type PersonalRecord } from "./logic";
 import { ExercisePicker } from "./ExercisePicker";
 import { SwapSheet } from "./SwapSheet";
 import { RestTimer } from "./RestTimer";
+import { recordText } from "./SummaryPage";
+import { Icon } from "@/pixel/Px";
 import { VideoBox } from "@/components/VideoBox";
 import { videoFor } from "./videos";
 
@@ -31,17 +33,17 @@ export function LivePage() {
   const { byId } = useExercises();
   const settings = useSettings();
   const nav = useNavigate();
-  const stopRest = useRest((x) => x.stop);
+  const stopRest = useRest((x) => x.stop), holdRest = useRest((x) => x.hold), releaseRest = useRest((x) => x.release);
   const [ending, setEnding] = useState(false);
   const [dropping, setDropping] = useState(false);
   const [adding, setAdding] = useState(false);
   const [swapId, setSwapId] = useState<string | null>(null);
   const phase = useLiveQuery(async () => { const p = s?.programId ? await db.programs.get(s.programId) : undefined; return p && s?.programWeek ? phaseFor(p, s.programWeek) : undefined; }, [s?.programId, s?.programWeek]);
   const [openId, setOpenId] = useState<string | null | undefined>();
-  useKeepAwake(settings.keepAwake && !!s);
+  useKeepAwake(settings.keepAwake && !!s && !s.pausedAt);
   const past = useMemo(() => {
-    const m = new Map<string, HistoryPoint | undefined>();
-    if (s && done) for (const e of s.exercises) m.set(e.exerciseId, exerciseHistory(done, e.exerciseId).at(-1));
+    const m = new Map<string, HistoryPoint[]>();
+    if (s && done) for (const e of s.exercises) m.set(e.exerciseId, exerciseHistory(done, e.exerciseId));
     return m;
   }, [s?.exercises.map((e) => e.exerciseId).join(), done]);
   if (s === undefined || !done) return null;
@@ -51,6 +53,10 @@ export function LivePage() {
   const complete = s.exercises.reduce((n, e) => n + e.sets.filter((x) => x.done).length, 0);
   const firstOpen = s.exercises.find((e) => e.sets.some((x) => !x.done))?.id;
   const shown = openId === undefined ? firstOpen : openId;
+  const records = liveRecords(s.exercises, past);
+  const prs = plural(records.size, "PR");
+  const pause = async () => { holdRest(); await pauseSession(s.id); };
+  const resume = async () => { unlockSound(); await resumeSession(s.id); releaseRest(); };
   const finish = async () => {
     unlockSound(); stopRest();
     await finishSession(s.id);
@@ -63,24 +69,28 @@ export function LivePage() {
       <div className="sticky top-0 z-20 -mx-4 border-b-2 border-line bg-bg px-4 pt-[calc(env(safe-area-inset-top)+10px)] pb-3">
         <div className="mb-2 flex items-center gap-2">
           <IconBtn label="Leave this screen. The workout keeps running" className="-ml-2.5" onClick={() => nav("/")}><ChevronDown /></IconBtn>
-          <div className="min-w-0 flex-1"><h1 className="truncate text-xl">{s.name}</h1><p className="text-sm text-dim tabular-nums"><Elapsed from={s.startedAt} />, {complete} of {plural(planned, "set")}</p></div>
+          <div className="min-w-0 flex-1"><h1 className="truncate text-xl">{s.name}</h1><p className="text-sm text-dim tabular-nums">{s.pausedAt ? <>Paused at {clock(activeTime(s) / 1000)}</> : <Elapsed s={s} />}, {complete} of {plural(planned, "set")}{records.size > 0 && <b className="text-sun">, {prs}</b>}</p></div>
+          <IconBtn label={s.pausedAt ? "Resume workout" : "Pause workout"} onClick={() => void (s.pausedAt ? resume() : pause())}>{s.pausedAt ? <Play /> : <Pause />}</IconBtn>
           <Btn className="px-4" onClick={() => setEnding(true)}>Finish</Btn>
         </div>
         <Bar label="Sets done" value={complete} max={planned} blocks={Math.min(24, Math.max(planned, 1))} />
       </div>
       <div className="mt-4 space-y-3">
         {phase && <p className="rounded-xl bg-raised px-3 py-2 text-sm"><b className="text-main">{`Week ${s.programWeek}: ${phase.title}.`}</b> {phase.text}</p>}
-        {s.exercises.map((e, i) => <LiveExercise key={e.id} sid={s.id} e={e} i={i} count={s.exercises.length} ex={byId.get(e.exerciseId)} last={past.get(e.exerciseId)} open={shown === e.id} onOpen={(v) => setOpenId(v ? e.id : null)} onFinished={() => setOpenId(undefined)} onSwap={() => setSwapId(e.id)} />)}
+        {s.exercises.map((e, i) => <LiveExercise key={e.id} sid={s.id} e={e} i={i} count={s.exercises.length} ex={byId.get(e.exerciseId)} past={past.get(e.exerciseId)} records={records} paused={!!s.pausedAt} onResume={resume} open={shown === e.id} onOpen={(v) => setOpenId(v ? e.id : null)} onFinished={() => setOpenId(undefined)} onSwap={() => setSwapId(e.id)} />)}
         {!s.exercises.length && <Card><Empty icon="dumbbell" title="Add an exercise to begin" /></Card>}
         <Btn look="soft" className="w-full" onClick={() => setAdding(true)}><Plus size={18} /> Add exercise</Btn>
         <Card className="p-3"><Field label="Workout note (optional)"><SaveText value={s.note ?? ""} onSave={(note) => editSession(s.id, (x) => { x.note = note; })} /></Field></Card>
         <Btn look="ghost" className="w-full text-rose" onClick={() => setDropping(true)}>Discard workout</Btn>
       </div>
-      <div className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-lg px-3 pb-[calc(env(safe-area-inset-bottom)+12px)]"><RestTimer /></div>
+      <div className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-lg px-3 pb-[calc(env(safe-area-inset-bottom)+12px)]">{s.pausedAt ? (
+        <div role="status" className="rise card flex items-center gap-3 border-main bg-raised p-3"><Pause className="flex-none text-main" /><span className="min-w-0 flex-1"><span className="block font-bold">Workout paused</span><span className="block text-sm text-dim">Your sets are saved. You can close the app.</span></span><Btn className="px-4" onClick={() => void resume()}><Play size={18} /> Resume</Btn></div>
+      ) : <RestTimer />}</div>
 
       <Sheet open={ending} onClose={() => setEnding(false)} title={complete ? "Finish workout?" : "Nothing logged yet"} foot={complete ? <><Btn look="soft" onClick={() => setEnding(false)}>Keep going</Btn><Btn onClick={() => void finish()}>Finish</Btn></> : <Btn look="soft" onClick={() => setEnding(false)}>Keep going</Btn>}>
         {complete === 0 ? <p>Tick at least one set to save this workout, or discard it at the bottom of the page.</p>
           : complete < planned ? <p>You did <b>{complete}</b> of {planned} sets. Finishing early is fine. Only the sets you ticked are saved.</p> : <p>All {planned} sets done. Great work!</p>}
+        {records.size > 0 && <p className="flex items-center gap-2 font-bold text-sun"><Icon name="star" size={20} /> You set {prs} today!</p>}
       </Sheet>
       <Confirm open={dropping} onClose={() => setDropping(false)} title="Discard this workout?" text={complete ? `This deletes the ${plural(complete, "set")} you logged today. It cannot be undone.` : "Nothing has been logged yet."} yes="Discard" danger onYes={async () => { stopRest(); await discardSession(s.id); nav("/workouts", { replace: true }); }} />
       <ExercisePicker open={adding} onClose={() => setAdding(false)} onPick={async (ex) => { setAdding(false); await editSession(s.id, (x) => { x.exercises.push(toSessionExercise(defaultPlan(ex), ex)); }); setOpenId(undefined); }} />
@@ -88,13 +98,13 @@ export function LivePage() {
     </div>
   );
 }
-function Elapsed({ from }: { from: number }) { const now = useNow(); return <>{clock((now - from) / 1000)}</>; }
+function Elapsed({ s }: { s: Session }) { const now = useNow(); return <>{clock(activeTime(s, now) / 1000)}</>; }
 function SaveText({ value, onSave, placeholder }: { value: string; onSave: (v: string) => unknown; placeholder?: string }) {
   const [t, setT] = useState(value);
   return <textarea className="field" rows={2} value={t} placeholder={placeholder} onChange={(e) => { setT(e.target.value); void onSave(e.target.value); }} />;
 }
 
-const LiveExercise = memo(function LiveExercise({ sid, e, i, count, ex, last, open, onOpen, onFinished, onSwap }: { sid: string; e: SessionExercise; i: number; count: number; ex?: Exercise; last?: HistoryPoint; open: boolean; onOpen: (v: boolean) => void; onFinished: () => void; onSwap: () => void }) {
+const LiveExercise = memo(function LiveExercise({ sid, e, i, count, ex, past, records, paused, onResume, open, onOpen, onFinished, onSwap }: { sid: string; e: SessionExercise; i: number; count: number; ex?: Exercise; past?: HistoryPoint[]; records: Map<string, PersonalRecord>; paused: boolean; onResume: () => Promise<void>; open: boolean; onOpen: (v: boolean) => void; onFinished: () => void; onSwap: () => void }) {
   const { unit, rest } = useSettings();
   const startRest = useRest((x) => x.start);
   const [menu, setMenu] = useState(false);
@@ -102,6 +112,7 @@ const LiveExercise = memo(function LiveExercise({ sid, e, i, count, ex, last, op
   const [setMenuFor, setSetMenuFor] = useState<string | null>(null);
   const [missing, setMissing] = useState<string | null>(null);
   const reminder = useLiveQuery(async () => (await db.insights.where("status").equals("accepted").toArray()).filter((x) => x.exerciseId === e.exerciseId && x.rule === "top").sort((a, b) => b.createdAt - a.createdAt)[0], [e.exerciseId]);
+  const last = past?.at(-1), best = past?.length ? bestSet(past) : null, prCount = e.sets.filter((x) => records.has(x.id)).length;
   const doneCount = e.sets.filter((x) => x.done).length;
   const all = e.sets.length > 0 && doneCount === e.sets.length;
   const weighted = e.tracking === "weight";
@@ -122,7 +133,11 @@ const LiveExercise = memo(function LiveExercise({ sid, e, i, count, ex, last, op
     if (!reps) { setMissing(`r${x.id}`); toast(e.tracking === "time" ? "Add your seconds first" : "Add your reps first"); return; }
     if (weighted && weight === null) { setMissing(`w${x.id}`); toast("Add the weight first. Use 0 for none."); return; }
     setMissing(null);
-    await editSet(x.id, { done: true, doneAt: Date.now(), reps, weight });
+    if (paused) await onResume(); // ticking a set means you're training again
+    const now: SetEntry = { ...x, done: true, doneAt: Date.now(), reps, weight };
+    const pr = past && liveRecords([{ ...e, sets: e.sets.map((q) => (q.id === x.id ? now : q)) }], new Map([[e.exerciseId, past]])).get(x.id);
+    await editSet(x.id, { done: true, doneAt: now.doneAt, reps, weight });
+    if (pr) { toast(`New PR! ${recordText(pr, unit)}`); if (rest.sound) playTune("win"); }
     const lastOne = doneCount + 1 === e.sets.length;
     if (rest.auto && e.target.restSec > 0) startRest(e.target.restSec, e.name);
     if (lastOne) onFinished();
@@ -133,6 +148,7 @@ const LiveExercise = memo(function LiveExercise({ sid, e, i, count, ex, last, op
       <button type="button" aria-expanded={open} className="flex min-h-12 w-full items-center gap-3 text-left" onClick={() => onOpen(!open)}>
         <span className={cx("flex size-9 flex-none items-center justify-center rounded-lg font-pixel text-lg", all ? "bg-mint text-night" : "bg-raised text-main")}>{all ? <Check size={20} strokeWidth={3} /> : i + 1}</span>
         <span className="min-w-0 flex-1"><span className="block font-extrabold">{e.name}</span><span className="block text-sm text-dim">{doneCount}/{e.sets.length} sets, target {repRange(e.target, e.tracking)}</span></span>
+        {prCount > 0 && <span className="flex flex-none items-center gap-1 text-sm font-bold text-sun"><Icon name="star" size={18} /> PR</span>}
         <ChevronDown className={cx("flex-none text-dim transition-transform", open && "rotate-180")} />
       </button>
       {open && (
@@ -146,6 +162,7 @@ const LiveExercise = memo(function LiveExercise({ sid, e, i, count, ex, last, op
               <p className="text-dim capitalize">{ex ? [ex.primary, ...ex.secondary].join(", ") : ""}</p>
               <p className="mt-1 font-bold">Last time{last ? `, ${midDay(last.date)}` : ""}</p>
               {last ? <p className="text-dim">{last.sets.map((x) => setText(x, e.tracking, unit)).join(", ")}{weighted ? ` (${unit})` : ""}</p> : <p className="text-dim">{weighted ? "First time! Pick a weight that feels manageable." : "First time! Stop while it still feels tidy."}</p>}
+              {best && <p className="mt-1"><b className="text-sun">Your best:</b> <span className="text-dim">{weighted && best.set.weight ? `${fromKg(best.set.weight, unit)} ${unit} × ${best.set.reps}` : setText({ ...best.set, weight: null }, e.tracking, unit)}, {shortDay(best.date)}</span></p>}
             </div>
             <IconBtn label={`Options for ${e.name}`} className="-mt-1 -mr-1" onClick={() => setMenu(true)}><MoreHorizontal /></IconBtn>
           </div>
@@ -157,13 +174,13 @@ const LiveExercise = memo(function LiveExercise({ sid, e, i, count, ex, last, op
             {e.sets.map((x, n) => {
               const h = hint(n), old = last?.sets[n];
               return (
-                <div key={x.id} className={cx("mt-1.5 grid items-center gap-1.5 rounded-xl p-0.5", cols, x.done && "bg-mint/10")}>
+                <div key={x.id} className={cx("mt-1.5 rounded-xl p-0.5", x.done && "bg-mint/10")}><div className={cx("grid items-center gap-1.5", cols)}>
                   <button type="button" aria-label={`Options for set ${n + 1}`} className="min-h-12 rounded-lg font-pixel text-lg text-main underline decoration-dotted underline-offset-4" onClick={() => setSetMenuFor(x.id)}>{x.warmup ? "W" : n + 1 - e.sets.slice(0, n).filter((q) => q.warmup).length}</button>
                   <span className="truncate text-center text-sm text-dim">{old ? setText(old, e.tracking, unit) : "–"}</span>
                   {weighted && <NumInput aria-label={`Set ${n + 1} weight in ${unit}`} className={cx("min-h-12 px-1 text-center text-lg! font-bold", missing === `w${x.id}` && "border-rose")} value={x.weight === null ? null : fromKg(x.weight, unit)} placeholder={h.weight === null ? "" : String(fromKg(h.weight, unit))} onChange={(v) => void editSet(x.id, { weight: v === null ? null : toKg(v, unit) })} />}
                   <NumInput whole aria-label={`Set ${n + 1} ${e.tracking === "time" ? "seconds" : "reps"}`} className={cx("min-h-12 px-1 text-center text-lg! font-bold", missing === `r${x.id}` && "border-rose")} value={x.reps} placeholder={h.reps === null ? "" : String(h.reps)} onChange={(v) => void editSet(x.id, { reps: v })} />
                   <button type="button" aria-pressed={x.done} aria-label={`Set ${n + 1} ${x.done ? "done. Tap to undo" : "complete"}`} onClick={() => void tick(x, n)} className={cx("flex h-12 items-center justify-center rounded-xl border-2", x.done ? "pop border-mint bg-mint text-night" : "border-line bg-raised text-dim")}><Check size={24} strokeWidth={3} /></button>
-                </div>
+                </div>{records.has(x.id) && <p className="flex items-center gap-1.5 px-2 py-1 text-sm font-bold text-sun"><Icon name="star" size={16} /> New PR: {recordText(records.get(x.id)!, unit)}</p>}</div>
               );
             })}
           </div>

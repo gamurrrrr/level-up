@@ -148,10 +148,10 @@ function blockReview({ sessions, programs, today }: CoachData): Finding | null {
   if (active) {
     const week = programWeek(active, today);
     if (week >= active.weeks) {
-      const done = sessions.filter((s) => s.programId === active.id).length;
+      const done = sessions.filter((s) => s.programId === active.id && s.startedAt >= (active.restartedAt ?? 0)).length;
       if (done < 3) return null;
       return {
-        id: `block:${active.id}`, rule: "block", kind: "recommendation", mood: "happy", priority: 75,
+        id: `block:${active.id}${active.restartedAt ? `:${active.restartedAt}` : ""}`, rule: "block", kind: "recommendation", mood: "happy", priority: 75,
         title: week > active.weeks ? "Program complete" : "Last week of your program",
         message: `You have logged ${plural(done, "workout")} in ${active.name}. It might be a good time to look back and plan your next phase.`,
         why: "Training in blocks, with a review in between, helps you choose what to change next: exercises, rep ranges or number of days.",

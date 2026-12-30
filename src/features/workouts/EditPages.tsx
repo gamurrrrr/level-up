@@ -1,6 +1,6 @@
 /** Screens for editing a program and a workout. Every change is saved straight away. */
-import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useLiveQuery } from "dexie-react-hooks";
 import { ArrowDown, ArrowUp, ChevronDown, Copy, Plus, Repeat2, Trash2 } from "lucide-react";
 import type { Table } from "dexie";
@@ -11,7 +11,7 @@ import { Btn, Card, CardHead, Confirm, Empty, Field, IconBtn, Note, NumInput, Pa
 import { addDays, DAY_NAMES, niceDay, weekStart } from "@/utils/dates";
 import { cx, fromKg, move, plural, toKg, uid } from "@/utils/misc";
 import { toast } from "@/store/ui";
-import { setProgramStatus } from "./actions";
+import { restartProgram, setProgramStatus } from "./actions";
 import { defaultPlan, programWeek, repRange, trainingDays } from "./logic";
 import { ExercisePicker, Thumb } from "./ExercisePicker";
 import { useStart } from "./WorkoutsPage";
@@ -33,10 +33,19 @@ export function ProgramPage() {
   const templates = useLiveQuery(async () => (await db.templates.toArray()).sort((a, b) => a.name.localeCompare(b.name)), []);
   const routines = useLiveQuery(() => db.routines.toArray(), []);
   const [ask, setAsk] = useState<"start" | "delete" | "finish" | null>(null);
+  const wantOptions = useSearchParams()[0].has("options");
+  /** Coming from "Pause, restart or finish" on the plan: jump straight to those buttons. */
+  const options = useCallback((el: HTMLDivElement | null) => { if (el && wantOptions) requestAnimationFrame(() => el.scrollIntoView({ block: "center" })); }, [wantOptions]);
   if (p === undefined || !templates) return null;
   if (p === null) return <Card><Empty icon="calendar" title="This program is gone" action={<Btn onClick={() => nav("/workouts")}>Back to workouts</Btn>} /></Card>;
   const days = trainingDays(p);
   const status = async (s: Program["status"], start?: string) => { await setProgramStatus(p, s, start); setLocal((await db.programs.get(p.id)) ?? null); setAsk(null); };
+  const begin = async (start: string) => {
+    if (!p.startDate) return status("active", start);
+    const undo = await restartProgram(p, start), fresh = async () => setLocal((await db.programs.get(p.id)) ?? null);
+    await fresh(); setAsk(null);
+    toast("Back to week 1", () => void undo().then(fresh));
+  };
   const setDays = (n: number) => {
     const used = p.schedule.flatMap((d) => (d.type === "workout" && d.templateId ? [d.templateId] : []));
     const pool = used.length ? [...new Set(used)] : templates.slice(0, 2).map((t) => t.id);
@@ -75,15 +84,16 @@ export function ProgramPage() {
         <Btn look="soft" className="mt-3 w-full" onClick={() => void newTemplate()}><Plus size={18} /> Make a new workout</Btn>
       </Card>
       {!!p.phases?.length && <Card><CardHead icon="star" title="Week by week" /><ol className="space-y-3">{p.phases.map((x, i) => { const to = (p.phases![i + 1]?.from ?? p.weeks + 1) - 1; return <li key={x.from}><p className="font-bold">{to > x.from ? `Weeks ${x.from} to ${to}` : `Week ${x.from}`}: {x.title}</p><p className="text-sm text-dim">{x.text}</p></li>; })}</ol></Card>}
-      <div className="space-y-2">
-        {p.status === "active" ? <div className="grid grid-cols-2 gap-2"><Btn look="soft" onClick={() => void status("paused")}>Pause</Btn><Btn look="soft" onClick={() => setAsk("finish")}>Finish program</Btn></div>
-          : p.status === "paused" ? <><Btn className="w-full" onClick={() => void status("active")}>Continue program</Btn><Btn look="soft" className="w-full" onClick={() => setAsk("start")}>Start again from week 1</Btn></>
+      <div ref={options} className="space-y-2">
+        {p.status === "active" ? <><div className="grid grid-cols-2 gap-2"><Btn look="soft" onClick={() => void status("paused")}>Pause</Btn><Btn look="soft" onClick={() => setAsk("finish")}>Finish program</Btn></div><Btn look="soft" className="w-full" onClick={() => setAsk("start")}>Restart from week 1</Btn></>
+          : p.status === "paused" ? <><Btn className="w-full" onClick={() => void status("active")}>Continue program</Btn><Btn look="soft" className="w-full" onClick={() => setAsk("start")}>Restart from week 1</Btn></>
           : <Btn className="w-full" disabled={!p.schedule.some((d) => d.type !== "rest")} onClick={() => setAsk("start")}>{p.status === "finished" ? "Run it again" : "Start this program"}</Btn>}
         <Btn look="ghost" className="w-full text-rose" onClick={() => setAsk("delete")}><Trash2 size={16} /> Delete program</Btn>
       </div>
-      <Sheet open={ask === "start"} onClose={() => setAsk(null)} title="When do you want to start?">
-        <Btn className="w-full" onClick={() => void status("active", today)}>This week</Btn>
-        <Btn look="soft" className="w-full" onClick={() => void status("active", addDays(weekStart(today), 7))}>Next Monday</Btn>
+      <Sheet open={ask === "start"} onClose={() => setAsk(null)} title={p.startDate ? "Restart from week 1?" : "When do you want to start?"}>
+        {p.startDate && <p>The program goes back to week 1 with nothing ticked off. Your past workouts, PRs and any changes you made to the plan all stay.</p>}
+        <Btn className="w-full" onClick={() => void begin(today)}>{p.startDate ? "Restart this week" : "This week"}</Btn>
+        <Btn look="soft" className="w-full" onClick={() => void begin(addDays(weekStart(today), 7))}>{p.startDate ? "Restart next Monday" : "Next Monday"}</Btn>
         <p className="text-sm text-dim">If another program is running, it will be paused, not deleted.</p>
       </Sheet>
       <Confirm open={ask === "finish"} onClose={() => setAsk(null)} title="Finish this program?" text="Your logged workouts stay in your history. You can run the program again any time." yes="Finish" onYes={() => void status("finished")} />

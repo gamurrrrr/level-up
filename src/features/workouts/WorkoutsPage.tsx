@@ -13,7 +13,7 @@ import { CoachSpot } from "../coach/CoachBox";
 import { GoalRow } from "../goals/GoalRow";
 import { QuestsList } from "../quests/QuestsList";
 import { EXAMPLES, addExample, startSession } from "./actions";
-import { phaseFor, programWeek, sessionSets, sessionVolume, trainingDays, weekPlan } from "./logic";
+import { activeTime, phaseFor, programWeek, sessionSets, sessionVolume, trainingDays, weekPlan } from "./logic";
 import { CustomExercise, SearchTools, Thumb, useExerciseSearch } from "./ExercisePicker";
 
 type Tab = "plan" | "quests" | "templates" | "library" | "history";
@@ -105,6 +105,7 @@ function WeekCard({ program }: { program: Program }) {
         })}
       </div>
       <p className="mt-3 text-xs text-dim">You can start any day's workout whenever it suits you.</p>
+      <LinkBtn to={`/workouts/program/${program.id}?options=1`} look="ghost" className="mt-1 w-full text-sm">Pause, restart or finish this program</LinkBtn>
     </Card>
   );
 }
@@ -143,7 +144,7 @@ function Library() {
     </Card>
   );
 }
-export const sessionLine = (s: Session, unit: "kg" | "lb") => [plural(sessionSets(s), "set"), sessionVolume(s) > 0 && showVolume(sessionVolume(s), unit), s.finishedAt && clock((s.finishedAt - s.startedAt) / 1000)].filter(Boolean).join(", ");
+export const sessionLine = (s: Session, unit: "kg" | "lb") => [plural(sessionSets(s), "set"), sessionVolume(s) > 0 && showVolume(sessionVolume(s), unit), s.finishedAt && clock(activeTime(s) / 1000)].filter(Boolean).join(", ");
 function History() {
   const { unit } = useSettings();
   const sessions = useDoneSessions();

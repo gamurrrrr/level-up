@@ -81,7 +81,7 @@ export function weeklyStreak(d: GameData): number {
 export function hasFullWeek(d: GameData): boolean {
   return d.programs.some((p) => {
     const weeks = new Set(d.sessions.filter((s) => s.programId === p.id && s.status === "done").map((s) => weekStart(s.date)));
-    return p.schedule.some((x) => x.type === "workout" && !x.optional) && [...weeks].some((w) => weekPlan({ ...p, startDate: undefined }, d.sessions, addDays(w, 6)).every((x) => x.day.type !== "workout" || x.day.optional || x.session));
+    return p.schedule.some((x) => x.type === "workout" && !x.optional) && [...weeks].some((w) => weekPlan({ ...p, startDate: undefined, restartedAt: undefined }, d.sessions, addDays(w, 6)).every((x) => x.day.type !== "workout" || x.day.optional || x.session));
   });
 }
 export const isRestDay = (programs: Program[], date: string): boolean => { const p = programs.find((x) => x.status === "active"); return !!p && planFor(p, date).type === "rest"; };

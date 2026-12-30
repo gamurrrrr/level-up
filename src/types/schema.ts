@@ -67,6 +67,7 @@ export const program = z.object({
   status: z.enum(["draft", "active", "paused", "finished"]),
   startDate: day.optional(), pausedOn: day.optional(), pausedDays: z.number().int().nonnegative(),
   finishedOn: day.optional(), createdAt: time,
+  restartedAt: time.optional(), // workouts from before this belong to an earlier round
 });
 export type Program = z.infer<typeof program>;
 
@@ -91,6 +92,7 @@ export const session = z.object({
   id, name: z.string(), status: z.enum(["active", "done"]), date: day,
   templateId: id.optional(), programId: id.optional(), programWeek: z.number().int().optional(),
   startedAt: time, finishedAt: time.optional(), exercises: z.array(sessionExercise),
+  pausedAt: time.optional(), pausedMs: amount.optional(), // paused right now since, and earlier pauses added up
   note: text.optional(), endedEarly: z.boolean().optional(), plannedSets: z.number().int().nonnegative().optional(), quest: questRef.optional(),
 });
 export type Session = z.infer<typeof session>;

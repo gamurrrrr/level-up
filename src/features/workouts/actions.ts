@@ -33,11 +33,21 @@ export async function editSession(id: string, change: (s: Session) => void): Pro
 export const editSessionExercise = (sessionId: string, exId: string, change: (e: SessionExercise) => void): Promise<void> =>
   editSession(sessionId, (s) => { const e = s.exercises.find((x) => x.id === exId); if (e) change(e); });
 
+/** Stops the workout clock. Everything you logged is already saved, so you can close the app and come back later. */
+export const pauseSession = (id: string): Promise<void> => editSession(id, (s) => { if (s.status === "active") s.pausedAt ??= Date.now(); });
+const endPause = (s: Session) => {
+  if (s.pausedAt === undefined) return;
+  s.pausedMs = (s.pausedMs ?? 0) + Math.max(0, Date.now() - s.pausedAt);
+  delete s.pausedAt;
+};
+export const resumeSession = (id: string): Promise<void> => editSession(id, endPause);
+
 /** Keeps completed sets, and drops exercises you never touched. */
 export async function finishSession(id: string): Promise<void> {
   await editSession(id, (s) => {
     const planned = s.exercises.reduce((n, e) => n + e.target.sets, 0);
     const done = s.exercises.reduce((n, e) => n + workSets(e).length, 0);
+    endPause(s);
     s.status = "done";
     s.finishedAt = Date.now();
     s.plannedSets = planned;
@@ -58,11 +68,26 @@ export async function setProgramStatus(p: Program, status: Program["status"], st
       for (const other of await db.programs.where("status").equals("active").toArray()) if (other.id !== p.id) await db.programs.put({ ...other, status: "paused", pausedOn: today });
     }
     const next: Program = { ...p, status };
-    if (status === "active" && p.status === "paused" && p.pausedOn) { next.pausedDays = p.pausedDays + Math.floor(daysBetween(p.pausedOn, today) / 7) * 7; next.pausedOn = undefined; }
-    else if (status === "active") { next.startDate = startDate ?? today; next.pausedDays = 0; next.pausedOn = undefined; next.finishedOn = undefined; }
+    if (status === "active" && p.status === "paused" && p.pausedOn && !startDate) { next.pausedDays = p.pausedDays + Math.floor(daysBetween(p.pausedOn, today) / 7) * 7; next.pausedOn = undefined; }
+    else if (status === "active") { next.startDate = startDate ?? today; next.pausedDays = 0; next.pausedOn = undefined; next.finishedOn = undefined; if (p.startDate) next.restartedAt = Date.now(); }
     if (status === "paused") next.pausedOn = today;
     if (status === "finished") next.finishedOn = today;
     await db.programs.put(next);
+  });
+}
+
+/** Back to week 1. Logged workouts and records are never touched. Returns a way to undo it. */
+export async function restartProgram(p: Program, startDate: string): Promise<() => Promise<void>> {
+  const before = await db.programs.toArray();
+  await setProgramStatus(p, "active", startDate);
+  const after = new Map((await db.programs.toArray()).map((x) => [x.id, x]));
+  // Only the fields a restart changes go back, so a new name or schedule typed since then stays.
+  return () => db.transaction("rw", db.programs, async () => {
+    for (const b of before) {
+      const now = await db.programs.get(b.id), then = after.get(b.id);
+      if (!now || !then || (b.id !== p.id && b.status === then.status)) continue;
+      await db.programs.put({ ...now, status: b.status, startDate: b.startDate, pausedOn: b.pausedOn, pausedDays: b.pausedDays, finishedOn: b.finishedOn, restartedAt: b.restartedAt });
+    }
   });
 }
 

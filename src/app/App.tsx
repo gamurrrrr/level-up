@@ -11,6 +11,7 @@ import type { IconName } from "@/pixel/sprites";
 import { Btn } from "@/components/ui";
 import { PartyLayer } from "@/components/Party";
 import { clock } from "@/utils/dates";
+import { activeTime } from "@/features/workouts/logic";
 import { cx } from "@/utils/misc";
 import { PREVIEW } from "@/utils/preview";
 import { refreshInsights } from "@/features/coach/store";
@@ -142,9 +143,9 @@ function Dock({ path }: { path: string }) {
 }
 function ResumeBar() {
   const s = useActiveSession();
-  const now = useNow(!!s);
+  const now = useNow(!!s && !s.pausedAt);
   if (!s) return null;
-  return <Link to="/session" className="mx-3 mb-2 flex min-h-12 items-center gap-3 rounded-xl border-2 border-main bg-raised px-3 shadow-lg"><Icon name="dumbbell" size={22} /><span className="min-w-0 flex-1 truncate font-bold">{s.name}</span><span className="tabular-nums text-dim">{clock((now - s.startedAt) / 1000)}</span><span className="font-bold text-main">Resume</span></Link>;
+  return <Link to="/session" className="mx-3 mb-2 flex min-h-12 items-center gap-3 rounded-xl border-2 border-main bg-raised px-3 shadow-lg"><Icon name="dumbbell" size={22} /><span className="min-w-0 flex-1 truncate font-bold">{s.name}</span><span className="tabular-nums text-dim">{s.pausedAt ? "Paused" : clock(activeTime(s, now) / 1000)}</span><span className="font-bold text-main">Resume</span></Link>;
 }
 /** Messages show at the top, so they never cover the buttons at the bottom of a pop-up. */
 function Toasts({ below }: { below: boolean }) {

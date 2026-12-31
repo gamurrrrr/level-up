@@ -1,6 +1,17 @@
 /** Little 8-bit sounds made on the spot, so there are no audio files. iPhone only allows sound after a tap. */
 let ctx: AudioContext | null = null;
-export function unlockSound(): void {
+/**
+ * Tells the iPhone our beeps are only background sound, so they play on top of your music instead of stopping it.
+ * The side effect is that the silent switch also silences them. Older iPhones and other browsers don't have this setting.
+ */
+function mixWithMusic(): void {
+  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+  try { if (session) session.type = "ambient"; } catch { /* the beeps still work without it */ }
+}
+/** Gets sound ready after a tap. With timer sounds off it does nothing, so the app never touches the phone's audio. */
+export function unlockSound(on: boolean): void {
+  if (!on) return;
+  mixWithMusic();
   try { ctx ??= new AudioContext(); if (ctx.state !== "running") void ctx.resume(); } catch { ctx = null; }
 }
 export function playTune(kind: "rest" | "win" | "tick"): void {

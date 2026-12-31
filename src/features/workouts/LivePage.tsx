@@ -56,9 +56,9 @@ export function LivePage() {
   const records = liveRecords(s.exercises, past);
   const prs = plural(records.size, "PR");
   const pause = async () => { holdRest(); await pauseSession(s.id); };
-  const resume = async () => { unlockSound(); await resumeSession(s.id); releaseRest(); };
+  const resume = async () => { unlockSound(settings.rest.sound); await resumeSession(s.id); releaseRest(); };
   const finish = async () => {
-    unlockSound(); stopRest();
+    unlockSound(settings.rest.sound); stopRest();
     await finishSession(s.id);
     if (settings.rest.sound) playTune("win");
     await refreshInsights().catch(() => {});
@@ -125,7 +125,7 @@ const LiveExercise = memo(function LiveExercise({ sid, e, i, count, ex, past, re
     return { weight: before?.weight ?? old?.weight ?? null, reps: old?.reps ?? before?.reps ?? null };
   };
   const tick = async (x: SetEntry, n: number) => {
-    unlockSound();
+    unlockSound(rest.sound);
     if (x.done) { await editSet(x.id, { done: false, doneAt: undefined }); return; }
     const h = hint(n);
     const reps = x.reps ?? h.reps;
@@ -184,7 +184,7 @@ const LiveExercise = memo(function LiveExercise({ sid, e, i, count, ex, past, re
               );
             })}
           </div>
-          <div className="flex gap-2"><Btn look="soft" className="flex-1 px-2 text-sm" onClick={onSwap}><Repeat2 size={16} /> Swap</Btn><Btn look="soft" className="flex-1 px-2 text-sm" onClick={() => void edit((x) => { x.sets.push(blankSet(x.target.weight)); })}><Plus size={16} /> Add set</Btn><Btn look="soft" className="flex-1 px-2 text-sm" onClick={() => { unlockSound(); startRest(e.target.restSec || 60, e.name); }}>Rest {e.target.restSec || 60}s</Btn></div>
+          <div className="flex gap-2"><Btn look="soft" className="flex-1 px-2 text-sm" onClick={onSwap}><Repeat2 size={16} /> Swap</Btn><Btn look="soft" className="flex-1 px-2 text-sm" onClick={() => void edit((x) => { x.sets.push(blankSet(x.target.weight)); })}><Plus size={16} /> Add set</Btn><Btn look="soft" className="flex-1 px-2 text-sm" onClick={() => { unlockSound(rest.sound); startRest(e.target.restSec || 60, e.name); }}>Rest {e.target.restSec || 60}s</Btn></div>
           {e.note !== undefined && <SaveText value={e.note} placeholder="Note for today" onSave={(note) => edit((x) => { x.note = note; })} />}
         </div>
       )}

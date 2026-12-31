@@ -103,7 +103,8 @@ npm run icons        redraw the app icons
 - Video titles and creators were checked, but view counts were not, and a creator can remove a video at any time
 - Goal numbers are estimates for healthy adults and were not reviewed by a dietitian
 - Side Quests follow common training advice (listed below) but were not reviewed by a coach or physio
-- Run intervals: the beep only works while the screen is on. Not tried with music playing on an iPhone
+- Run intervals: the beep only works while the screen is on
+- Beeps playing over your own music, and muted videos leaving it alone: built the way Apple and YouTube allow, not tried on an iPhone. The barcode camera has not been tried with music either
 - Tested in Chrome at iPhone size, **not on a real iPhone yet**
 - Open Food Facts and USDA lookups were only tested with sample answers. The live services could not be reached from the build computer
 - The AI helper server was tested with a stand-in, not with the real Claude service or on Cloudflare
@@ -112,6 +113,8 @@ npm run icons        redraw the app icons
 
 - Walmart has no official way for shoppers to share purchase history with an app like this. See `src/services/walmart/README.md`
 - iPhones do not let a web app ring in the background, so the rest timer only sounds while the app is open. The time stays right either way
+- Turning on the sound of a video makes the iPhone pause your music. The app cannot change that, so YouTube videos start muted
+- Beeps follow the silent switch, because sounds that mix with music always do on an iPhone
 - Web apps cannot read Apple Health. Steps are typed in, or pasted from an iPhone shortcut that reads the Garmin steps in Apple Health (Progress, Steps). That shortcut was not tried on a real iPhone
 - Data lives on one phone. There is no sync between devices. Save backups
 - Exercise animations show the general movement, not exact form. Each exercise also has a YouTube link or search, and a place for your own link

@@ -77,9 +77,9 @@ export function Player({ name, routineId, steps, quest, run, back = "/mobility" 
     <div className="space-y-5 pt-16 text-center"><Confetti /><div className="flex justify-center"><CoachSprite mood="cheer" size={120} /></div><h1 className="text-3xl">{run ? "Great run!" : quest ? "Session done!" : "Nice stretch!"}</h1><p className="text-dim">{name}</p><Card><p className="font-pixel text-3xl">{clock(end.seconds)}</p><p className="text-sm text-dim">{end.done} of {plural(steps.length, "step")} finished</p></Card><LinkBtn to={back} className="w-full">{quest ? "Back to my quest" : "Done"}</LinkBtn></div>
   );
   const next = steps[c.i + 1];
-  const toggle = () => { unlockSound(); setC(c.paused === null ? { ...c, paused: passed } : { ...c, from: Date.now() - c.paused * 1000, paused: null }); };
+  const toggle = () => { unlockSound(rest.sound); setC(c.paused === null ? { ...c, paused: passed } : { ...c, from: Date.now() - c.paused * 1000, paused: null }); };
   return (
-    <div className="flex min-h-[calc(100dvh-60px)] flex-col" onPointerDown={unlockSound}>
+    <div className="flex min-h-[calc(100dvh-60px)] flex-col" onPointerDown={() => unlockSound(rest.sound)}>
       <div className="flex items-center gap-2"><IconBtn label="Leave" className="-ml-2" onClick={() => { setC({ ...c, paused: passed }); setLeaving(true); }}><X /></IconBtn><p className="min-w-0 flex-1 truncate font-bold">{name}</p><span className="text-sm text-dim">{c.i + 1} of {steps.length}</span></div>
       <Bar label="Routine progress" value={c.i} max={steps.length} blocks={steps.length} />
       <DemoCanvas demo={step.exercise.demo} name={step.exercise.name} className="mt-4 w-full rounded-2xl border-2 border-line bg-[#171120]" />

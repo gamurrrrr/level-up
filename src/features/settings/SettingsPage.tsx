@@ -29,7 +29,7 @@ export function SettingsPage() {
         <Segments label="Weight unit" value={s.unit} onChange={(unit) => void saveSettings({ unit })} options={[{ id: "lb", name: "Pounds (lb)" }, { id: "kg", name: "Kilograms (kg)" }]} />
         <List>
           <Toggle label="Start rest timer automatically" on={s.rest.auto} onChange={(auto) => void saveSettings({ rest: { ...s.rest, auto } })} />
-          <Toggle label="Timer sounds" hint="Plays while the app is open. iPhones do not let web apps ring in the background." on={s.rest.sound} onChange={(sound) => void saveSettings({ rest: { ...s.rest, sound } })} />
+          <Toggle label="Timer sounds" hint="Plays over your music while the app is open, and stays quiet if your iPhone is on silent. iPhones do not let web apps ring in the background." on={s.rest.sound} onChange={(sound) => void saveSettings({ rest: { ...s.rest, sound } })} />
           <Toggle label="Keep screen on during workouts" on={s.keepAwake} onChange={(keepAwake) => void saveSettings({ keepAwake })} />
         </List>
       </Card>
